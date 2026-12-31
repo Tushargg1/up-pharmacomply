@@ -372,17 +372,20 @@ export function StockInventorySection({
         </form>
       ) : null}
 
-      {/* Filter Bar */}
+      {/* Filter Bar with Uiverse search box (vinodjangid07/good-grasshopper-52) */}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <div className="uiverse-search-box flex-1">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by brand, generic molecule, manufacturer, or batch..."
-            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-4 pl-10 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20"
+            className="h-full flex-1 border-none bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
           />
+          <div className="mx-2 h-5 w-px bg-slate-200" aria-hidden="true" />
+          <span className="flex h-full items-center px-3 text-teal-700">
+            <Search className="h-4 w-4" />
+          </span>
         </div>
         <select
           aria-label="Filter by category"

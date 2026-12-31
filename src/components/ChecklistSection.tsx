@@ -1,6 +1,7 @@
 import { CheckCircle2, Circle, ClipboardCheck, Download, RotateCcw } from 'lucide-react'
 import { COMPLIANCE_CHECKLIST, type PharmacyType } from '@/data/upLawData'
 import { COPY, type Lang } from '@/lib/i18n'
+import { AnimatedCircularProgressBar } from './ui/animated-circular-progress-bar'
 
 interface ChecklistSectionProps {
   pharmacyType: PharmacyType
@@ -82,19 +83,27 @@ export function ChecklistSection({
         </div>
       </div>
 
-      {/* Breakdown card inspired by 21st.dev Health Stat Card (id 8619) */}
+      {/* Magic UI AnimatedCircularProgressBar + Breakdown */}
       <div className="mb-6 rounded-2xl border border-slate-200 bg-slate-950 p-6 text-white shadow-lg">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
-              Overall Readiness Score
-            </p>
-            <p className="mt-1 font-mono text-4xl font-extrabold tabular-nums">
-              {pct}%
-              <span className="ml-2 font-sans text-sm font-medium text-slate-400">
-                ({completedCount} of {applicable.length} complete)
-              </span>
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div className="flex items-center gap-5">
+            <AnimatedCircularProgressBar
+              value={pct}
+              gaugePrimaryColor={pct === 100 ? '#34d399' : pct >= 60 ? '#14b8a6' : '#f59e0b'}
+              gaugeSecondaryColor="rgba(255,255,255,0.12)"
+              className="size-24 shrink-0"
+            />
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+                Overall Readiness Score
+              </p>
+              <p className="mt-1 text-lg font-extrabold text-white">
+                {completedCount} of {applicable.length} checks verified
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Live Circular 3208 audit gauge
+              </p>
+            </div>
           </div>
           <span
             className={`rounded-full px-3.5 py-1 text-xs font-bold ${

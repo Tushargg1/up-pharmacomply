@@ -28,6 +28,9 @@ import { downloadReadinessPdf } from './lib/pdfReport'
 import { SilkBackground } from './components/ui/silk-background'
 import { RetroGrid } from './components/ui/retro-grid'
 import { ShimmerButton } from './components/ui/shimmer-button'
+import { AnimatedShinyText } from './components/ui/animated-shiny-text'
+import { Marquee } from './components/ui/marquee'
+import { BlurFade } from './components/ui/blur-fade'
 import { StatCard } from './components/ui/stat-card'
 import { BranchSwitcherBar } from './components/BranchSwitcherBar'
 import { LawGuideAndUppcSection } from './components/LawGuideAndUppcSection'
@@ -403,7 +406,7 @@ export function App() {
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/35 bg-teal-500/15 px-3.5 py-1 text-xs font-semibold text-teal-200 backdrop-blur-md">
               <Sparkles className="h-3.5 w-3.5 text-teal-300" />
-              {t.heroBadge}
+              <AnimatedShinyText>{t.heroBadge}</AnimatedShinyText>
             </span>
 
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
@@ -485,48 +488,92 @@ export function App() {
         </div>
       </section>
 
+      {/* Magic UI Marquee Strip — UP Districts & Compliance Highlights */}
+      <div className="no-print border-b border-slate-200 bg-white/90 py-2.5">
+        <Marquee className="[--duration:42s]" pauseOnHover>
+          {[
+            'Lucknow',
+            'Varanasi',
+            'Prayagraj',
+            'Kanpur Nagar',
+            'Gautam Buddha Nagar (Noida)',
+            'Ghaziabad',
+            'Agra',
+            'Meerut',
+            'Gorakhpur',
+            'Ayodhya',
+            'Bareilly',
+            'Jhansi',
+            'Aligarh',
+            'Moradabad',
+            'Circular FSDA/OC/2026-27/3208',
+            'Form 20 / 21 Transparency',
+            'PTR & PTC Disclosure',
+            'UPPC Online Verification',
+          ].map((item) => (
+            <span
+              key={item}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
+              {item}
+            </span>
+          ))}
+        </Marquee>
+      </div>
+
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="no-print">
-          <LawGuideAndUppcSection />
-          <PortalBuilderSection
-            profile={profile}
-            onChange={persistProfileUpdate}
-            onOpenPublicView={() => setPublicModalOpen(true)}
-          />
-          <StockInventorySection
-            medicines={medicines}
-            pharmacyType={profile.pharmacyType}
-            lastUpdatedIso={profile.lastStockUpdateIso}
-            onAddMedicine={handleAddMedicine}
-            onDeleteMedicine={handleDeleteMedicine}
-            onBulkImport={handleBulkImport}
-            onMarkUpdatedNow={handleMarkUpdatedNow}
-            onResetSample={() => void handleBulkImport(SAMPLE_MEDICINES, 'replace')}
-          />
-          <ExpiryAndInspectionSection
-            medicines={medicines}
-            inspectionLogs={inspectionLogs}
-            onAddLog={(log) => void handleAddInspectionLog(log)}
-            onDeleteLog={(id) => void handleDeleteInspectionLog(id)}
-            onDownloadPdf={handleDownloadPdf}
-            pdfLabel={t.pdfBtn}
-          />
-          <ChecklistSection
-            pharmacyType={profile.pharmacyType}
-            checkedIds={checkedIds}
-            lang={lang}
-            onToggle={handleToggleChecklist}
-            onMarkAll={(ids) => {
-              setCheckedIds(ids)
-              persistProfileUpdate({ ...profile, checkedIds: ids })
-            }}
-            onReset={() => {
-              setCheckedIds([])
-              persistProfileUpdate({ ...profile, checkedIds: [] })
-            }}
-            onDownloadPdf={handleDownloadPdf}
-          />
+          <BlurFade>
+            <LawGuideAndUppcSection />
+          </BlurFade>
+          <BlurFade delay={0.05}>
+            <PortalBuilderSection
+              profile={profile}
+              onChange={persistProfileUpdate}
+              onOpenPublicView={() => setPublicModalOpen(true)}
+            />
+          </BlurFade>
+          <BlurFade delay={0.05}>
+            <StockInventorySection
+              medicines={medicines}
+              pharmacyType={profile.pharmacyType}
+              lastUpdatedIso={profile.lastStockUpdateIso}
+              onAddMedicine={handleAddMedicine}
+              onDeleteMedicine={handleDeleteMedicine}
+              onBulkImport={handleBulkImport}
+              onMarkUpdatedNow={handleMarkUpdatedNow}
+              onResetSample={() => void handleBulkImport(SAMPLE_MEDICINES, 'replace')}
+            />
+          </BlurFade>
+          <BlurFade delay={0.05}>
+            <ExpiryAndInspectionSection
+              medicines={medicines}
+              inspectionLogs={inspectionLogs}
+              onAddLog={(log) => void handleAddInspectionLog(log)}
+              onDeleteLog={(id) => void handleDeleteInspectionLog(id)}
+              onDownloadPdf={handleDownloadPdf}
+              pdfLabel={t.pdfBtn}
+            />
+          </BlurFade>
+          <BlurFade delay={0.05}>
+            <ChecklistSection
+              pharmacyType={profile.pharmacyType}
+              checkedIds={checkedIds}
+              lang={lang}
+              onToggle={handleToggleChecklist}
+              onMarkAll={(ids) => {
+                setCheckedIds(ids)
+                persistProfileUpdate({ ...profile, checkedIds: ids })
+              }}
+              onReset={() => {
+                setCheckedIds([])
+                persistProfileUpdate({ ...profile, checkedIds: [] })
+              }}
+              onDownloadPdf={handleDownloadPdf}
+            />
+          </BlurFade>
         </div>
 
         <QrPosterSection profile={profile} publicUrl={publicUrl} lang={lang} />

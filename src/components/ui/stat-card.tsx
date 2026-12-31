@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { NumberTicker } from './number-ticker'
+import SpotlightCard from './spotlight-card'
 
 interface StatCardProps {
   label: string
@@ -15,8 +16,8 @@ interface StatCardProps {
 }
 
 /**
- * Adapted from 21st.dev "Card Dashboard Analytic" (id 46690)
- * and "Health Stat Card" (id 8619) sourced via the 21st.dev MCP server.
+ * Hero KPI Stat Card powered by the official React Bits "SpotlightCard"
+ * (https://reactbits.dev/r/SpotlightCard-TS-TW.json) + Magic UI "NumberTicker".
  */
 export function StatCard({
   label,
@@ -37,42 +38,49 @@ export function StatCard({
   }
 
   return (
-    <div
+    <SpotlightCard
+      theme="dark"
+      spotlightColor="#2dd4bf"
+      intensity={0.18}
+      spotlightSize={210}
+      borderGlow={0.75}
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-white/15 bg-slate-950/65 p-5 text-white shadow-xl backdrop-blur-xl transition-colors hover:border-teal-400/35',
+        'rounded-2xl border border-white/15 bg-slate-950/70 p-5 text-white backdrop-blur-xl',
         className
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[11px] font-semibold tracking-[0.12em] text-teal-200/80 uppercase">
-          {label}
-        </span>
-        {icon ? (
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-teal-300">
-            {icon}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="mt-3 font-mono text-3xl font-bold tracking-tight text-white tabular-nums">
-        <NumberTicker value={value} decimalPlaces={decimalPlaces} suffix={suffix} />
-      </div>
-
-      {(delta || hint) && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          {delta ? (
-            <span
-              className={cn(
-                'inline-flex items-center rounded-full border px-2 py-0.5 font-medium',
-                toneClasses[deltaTone]
-              )}
-            >
-              {delta}
-            </span>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] font-semibold tracking-[0.12em] text-teal-200/80 uppercase">
+            {label}
+          </span>
+          {icon ? (
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-teal-300">
+              {icon}
+            </div>
           ) : null}
-          {hint ? <span className="text-slate-300/80">{hint}</span> : null}
         </div>
-      )}
-    </div>
+
+        <div className="mt-3 font-mono text-3xl font-bold tracking-tight text-white tabular-nums">
+          <NumberTicker value={value} decimalPlaces={decimalPlaces} suffix={suffix} />
+        </div>
+
+        {(delta || hint) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            {delta ? (
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full border px-2 py-0.5 font-medium',
+                  toneClasses[deltaTone]
+                )}
+              >
+                {delta}
+              </span>
+            ) : null}
+            {hint ? <span className="text-slate-300/80">{hint}</span> : null}
+          </div>
+        )}
+      </div>
+    </SpotlightCard>
   )
 }
