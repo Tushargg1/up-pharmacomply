@@ -454,7 +454,7 @@ function WorkspaceApp() {
 
   const publicUrl = useMemo(() => {
     const base =
-      typeof window !== 'undefined' ? window.location.origin : 'https://up-pharmacist-portal.vercel.app'
+      typeof window !== 'undefined' ? window.location.origin : 'https://up-pharmacomply.vercel.app'
     return `${base}/p/${profile.publicSlug || 'up-pharmacy'}`
   }, [profile.publicSlug])
 
