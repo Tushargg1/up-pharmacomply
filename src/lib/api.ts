@@ -7,7 +7,7 @@ import type {
   PharmacyProfile,
 } from '@/data/upLawData'
 
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '')
 const TOKEN_KEY = 'up_pharmacomply_auth_token_v1'
 
 export interface AuthUser {
