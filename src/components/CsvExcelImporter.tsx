@@ -285,7 +285,7 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-teal-800 disabled:opacity-60"
             >
               <Check className="h-4 w-4" />
-              {importing ? 'Syncing to Neon...' : `Sync ${rows.length} Rows & Update Timestamp`}
+              {importing ? 'Updating stock...' : `Upload ${rows.length} Rows & Update Timestamp`}
             </button>
           </div>
         </div>

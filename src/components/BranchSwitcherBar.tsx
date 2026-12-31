@@ -56,7 +56,7 @@ export function BranchSwitcherBar({
         <div className="flex flex-wrap items-center justify-between gap-2.5 lg:flex-nowrap">
           <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
             <span className="shrink-0 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              Branches ({branches.length}):
+              My Store{branches.length > 1 ? `s (${branches.length})` : ''}:
             </span>
             {branches.map((branch) => {
               const active = branch.id === activeBranchId

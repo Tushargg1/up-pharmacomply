@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Crown, Globe, Sparkles } from 'lucide-react'
+import { Check, Crown, Globe, MessageCircle, Sparkles } from 'lucide-react'
 import type { PharmacyProfile } from '@/data/upLawData'
 import { COPY, type Lang } from '@/lib/i18n'
 
@@ -14,46 +14,52 @@ const PLANS = [
     id: 'retail' as const,
     name: 'Retail Medical Store',
     nameHi: 'रिटेल मेडिकल स्टोर',
-    monthly: 499,
-    annual: 399,
-    tagline: 'Single licensed retail chemist shop (Form 20/21)',
+    monthly: 299,
+    yearly: 2999,
+    saveText: 'Save ₹589/yr',
+    tagline: 'Best for 1 neighbourhood retail chemist shop (Form 20 / 21)',
     features: [
-      'Zero-login /p/:slug compliance page',
-      'Form 20/21 + UPPC pharmacist photo display',
-      'Weekly CSV/Excel stock import (Marg/Busy/Vyapar)',
-      'A4 Poster, Tent Card & Desk Sticker QR codes',
+      'Your own zero-login public store link',
+      'Form 20 / 21 + UPPC pharmacist photo display',
+      'Weekly CSV / Excel stock upload (Marg, Busy, Vyapar)',
+      'A4 Poster, 4×6" Tent Card & Desk Sticker QR standees',
       'Hindi / English bilingual customer view',
+      'Free WhatsApp setup assistance',
     ],
   },
   {
     id: 'hospital' as const,
     name: 'Hospital Pharmacy',
     nameHi: 'अस्पताल फार्मेसी',
-    monthly: 999,
-    annual: 799,
+    monthly: 599,
+    yearly: 5999,
+    saveText: 'Save ₹1,189/yr',
     recommended: true,
-    tagline: 'Hospital-attached & in-patient counters with PTR/PTC',
+    tagline: 'For hospital-attached & nursing home pharmacies (PTR & PTC)',
     features: [
       'Everything in Retail Medical Store',
-      'Mandatory PTR & PTC pricing + markup alerts',
-      '30/60/90-day expiry tracker & automated cron alerts',
-      'Drug Inspector visit log & PDF Readiness Report',
-      'Custom subdomain: yourstore.uppharmacomply.in',
+      'Mandatory PTR & PTC pricing + high-markup warning',
+      '30 / 60 / 90-day near-expiry alerts & weekly reminder',
+      'Drug Inspector visit register + PDF Readiness Report',
+      'Custom link: yourstore.uppharmacomply.in',
+      'Priority WhatsApp & phone support',
     ],
   },
   {
     id: 'chain' as const,
-    name: 'Multi-Branch Chain',
-    nameHi: 'मल्टी-ब्रांच चेन',
-    monthly: 2499,
-    annual: 1999,
-    tagline: 'Hospital groups & chemist chains across UP districts',
+    name: 'Store + Add-on Counters',
+    nameHi: 'स्टोर + अतिरिक्त काउंटर',
+    monthly: 999,
+    yearly: 9999,
+    saveText: 'Save ₹1,989/yr',
+    tagline: 'Up to 3 licensed counters (e.g., Retail + OP + IP Pharmacy)',
     features: [
       'Everything in Hospital Pharmacy',
-      'Unlimited OP / IP / ICU counters & retail branches',
-      'Central owner auth & role-scoped branch controls',
-      'Automated daily webhook / WhatsApp reminders',
-      'Priority onboarding & custom domain mapping',
+      'Up to 3 separate Form 20/21 counters in one login',
+      'Individual pharmacist photo & QR poster per counter',
+      'Automated daily stock-due & expiry alerts',
+      'Dedicated onboarding engineer on WhatsApp',
+      'Free custom domain connection help',
     ],
   },
 ]
@@ -62,20 +68,24 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
   const t = COPY[lang]
   const [annual, setAnnual] = useState(true)
   const [subdomain, setSubdomain] = useState(
-    profile.customSubdomain || profile.publicSlug || 'my-up-pharmacy'
+    profile.customSubdomain || profile.publicSlug || 'my-medical-store'
   )
   const [savedNotice, setSavedNotice] = useState('')
 
-  const handleActivate = (planId: 'retail' | 'hospital' | 'chain') => {
-    const clean = subdomain
+  const cleanSubdomain =
+    subdomain
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, '-')
       .replace(/-+/g, '-')
       .replace(/(^-|-$)/g, '')
-      .slice(0, 32)
-    onSelectPlan(planId, clean || 'my-up-pharmacy')
-    setSavedNotice(`Saved ${planId.toUpperCase()} plan with ${clean || 'my-up-pharmacy'}.uppharmacomply.in`)
-    setTimeout(() => setSavedNotice(''), 2500)
+      .slice(0, 32) || 'my-medical-store'
+
+  const handleActivate = (planId: 'retail' | 'hospital' | 'chain') => {
+    onSelectPlan(planId, cleanSubdomain)
+    setSavedNotice(
+      `Selected ${planId.toUpperCase()} plan with ${cleanSubdomain}.uppharmacomply.in`
+    )
+    setTimeout(() => setSavedNotice(''), 2800)
   }
 
   return (
@@ -92,7 +102,7 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
           <p className="mt-1.5 max-w-2xl text-sm text-slate-600">{t.pricingSub}</p>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 text-xs font-bold shadow-sm">
+        <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 text-xs font-bold shadow-sm">
           <button
             type="button"
             onClick={() => setAnnual(false)}
@@ -109,22 +119,22 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
               annual ? 'bg-teal-700 text-white' : 'text-slate-600'
             }`}
           >
-            Annual
-            <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">-20%</span>
+            Yearly
+            <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px]">2 Mo Free</span>
           </button>
         </div>
       </div>
 
-      {/* Custom Subdomain Onboarding Bar */}
+      {/* Store Link Customizer */}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-teal-200 bg-teal-50/60 p-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white">
             <Globe className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-bold text-slate-900">Custom Store Subdomain</p>
+            <p className="text-sm font-bold text-slate-900">Choose Your Store Web Link</p>
             <p className="text-xs text-slate-600">
-              Preview the branded URL shown on your counter QR poster
+              Printed cleanly under the QR code on your billing counter standee
             </p>
           </div>
         </div>
@@ -133,10 +143,10 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
             type="text"
             value={subdomain}
             onChange={(e) => setSubdomain(e.target.value)}
-            aria-label="Custom subdomain"
-            className="w-full min-w-[160px] px-3 py-2 font-mono text-xs font-semibold text-slate-900 outline-none sm:w-48"
+            aria-label="Custom store web link"
+            className="w-full min-w-[180px] px-3 py-2 font-mono text-xs font-semibold text-slate-900 outline-none sm:w-56"
           />
-          <span className="border-l border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600">
+          <span className="shrink-0 border-l border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600">
             .uppharmacomply.in
           </span>
         </div>
@@ -151,7 +161,9 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
       <div className="grid gap-5 md:grid-cols-3">
         {PLANS.map((plan) => {
           const isCurrent = profile.plan === plan.id
-          const price = annual ? plan.annual : plan.monthly
+          const waSetupUrl = `https://wa.me/?text=${encodeURIComponent(
+            `Hello! I want to activate the *${plan.name}* plan (${annual ? `₹${plan.yearly}/year` : `₹${plan.monthly}/month`}) for my pharmacy *${profile.storeName}* (${profile.district}, UP). Preferred link: ${cleanSubdomain}.uppharmacomply.in`
+          )}`
           return (
             <div
               key={plan.id}
@@ -180,17 +192,28 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
                   {plan.tagline}
                 </p>
 
-                <div className="mt-5 flex items-baseline gap-1">
+                <div className="mt-5 flex flex-wrap items-baseline gap-2">
                   <span className="font-mono text-3xl font-extrabold tabular-nums">
-                    ₹{price}
+                    ₹{annual ? plan.yearly.toLocaleString('en-IN') : plan.monthly}
                   </span>
                   <span
                     className={`text-xs ${
                       plan.recommended ? 'text-slate-400' : 'text-slate-500'
                     }`}
                   >
-                    /month {annual ? '(billed yearly)' : ''}
+                    {annual ? '/year' : '/month'}
                   </span>
+                  {annual ? (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        plan.recommended
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {plan.saveText}
+                    </span>
+                  ) : null}
                 </div>
 
                 <ul className="mt-5 space-y-2.5 text-xs">
@@ -209,19 +232,34 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
                 </ul>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleActivate(plan.id)}
-                className={`mt-6 w-full rounded-xl px-4 py-2.5 text-xs font-bold transition-colors ${
-                  isCurrent
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                    : plan.recommended
-                    ? 'bg-teal-500 text-slate-950 hover:bg-teal-400'
-                    : 'bg-slate-900 text-white hover:bg-teal-800'
-                }`}
-              >
-                {isCurrent ? 'Active Branch Plan' : `Select ${plan.name}`}
-              </button>
+              <div className="mt-6 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => handleActivate(plan.id)}
+                  className={`w-full rounded-xl px-4 py-2.5 text-xs font-bold transition-colors ${
+                    isCurrent
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      : plan.recommended
+                      ? 'bg-teal-500 text-slate-950 hover:bg-teal-400'
+                      : 'bg-slate-900 text-white hover:bg-teal-800'
+                  }`}
+                >
+                  {isCurrent ? 'Selected Plan' : `Start 7-Day Free Trial`}
+                </button>
+                <a
+                  href={waSetupUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
+                    plan.recommended
+                      ? 'border-white/20 text-teal-200 hover:bg-white/10'
+                      : 'border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800'
+                  }`}
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Get Help on WhatsApp
+                </a>
+              </div>
             </div>
           )
         })}

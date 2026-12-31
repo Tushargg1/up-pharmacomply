@@ -403,13 +403,11 @@ function AdminDashboardApp() {
               className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold md:inline-flex ${
                 dbOnline && authUser
                   ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                  : dbOnline
-                  ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-200'
                   : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
               }`}
             >
               <Database className="h-3 w-3" />
-              {dbOnline && authUser ? t.dbConnected : dbOnline ? 'Neon Ready' : t.dbLocal}
+              {dbOnline && authUser ? t.dbConnected : t.dbLocal}
             </span>
 
             {authUser && alerts.length > 0 ? (
@@ -630,7 +628,7 @@ function AdminDashboardApp() {
               icon={<ClipboardCheck className="h-4 w-4" />}
             />
             <StatCard
-              label="Active Branch SKUs"
+              label="Active Medicines"
               value={medicines.length}
               delta={stockOverdue ? `${daysSinceUpdate}d Overdue` : 'Weekly Sync'}
               deltaTone={stockOverdue ? 'amber' : 'emerald'}
@@ -638,11 +636,12 @@ function AdminDashboardApp() {
               icon={<Package className="h-4 w-4" />}
             />
             <StatCard
-              label="Connected Branches"
-              value={branches.length}
-              delta={authUser ? 'Owner Synced' : 'Preview Mode'}
+              label="Setup Time"
+              value={5}
+              suffix=" min"
+              delta="Zero Login QR"
               deltaTone="emerald"
-              hint={authUser ? authUser.email.split('@')[0] : 'Sign in to sync Neon'}
+              hint="Free WhatsApp help"
               icon={<Building2 className="h-4 w-4" />}
             />
           </div>
@@ -738,10 +737,11 @@ function AdminDashboardApp() {
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
           <div>
             <p className="font-bold text-slate-800">
-              UP PharmaComply — Neon Postgres · Render API & Cron · Vercel · GitHub
+              UP PharmaComply — Digital Compliance Platform for UP Medical Stores & Pharmacies
             </p>
             <p className="mt-1">
-              Verify district requirements with your UP FSDA Drug Inspector and{' '}
+              Built for UP FSDA Circular FSDA/OC/2026-27/3208. Always verify local district
+              requirements with your Drug Inspector and{' '}
               <a
                 href="https://uppc.up.gov.in"
                 target="_blank"
@@ -753,15 +753,29 @@ function AdminDashboardApp() {
               .
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {['React Bits', 'Magic UI', 'Uiverse', '21st.dev', 'Neon Postgres'].map((credit) => (
-              <span
-                key={credit}
-                className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600"
-              >
-                {credit}
-              </span>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent('Hi, I need help setting up my pharmacy page on UP PharmaComply.')}`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+            >
+              WhatsApp Support
+            </a>
+            <a
+              href="#plans"
+              className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-200"
+            >
+              View Plans
+            </a>
+            <a
+              href={publicUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-200"
+            >
+              Sample Live Page
+            </a>
           </div>
         </div>
       </footer>

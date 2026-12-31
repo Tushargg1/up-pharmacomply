@@ -158,7 +158,7 @@ export function AuthModal({ onSuccess, onClose, initialMode = 'login' }: AuthMod
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-800 disabled:opacity-60"
           >
             <ShieldCheck className="h-4 w-4" />
-            {loading ? 'Please wait...' : mode === 'login' ? 'Sign In & Sync Neon' : 'Create Account'}
+            {loading ? 'Please wait...' : mode === 'login' ? 'Sign In to My Store' : 'Create Free Store Account'}
           </button>
 
           <button
