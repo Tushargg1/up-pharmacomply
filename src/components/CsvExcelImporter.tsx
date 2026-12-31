@@ -165,15 +165,17 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
             Smart Billing Software Sync (Marg · Busy · Vyapar · Excel / CSV)
           </h3>
           <p className="mt-0.5 text-xs text-slate-600">
-            Drop any `.xlsx`, `.xls`, or `.csv` stock export. Columns auto-map automatically and
-            your weekly update timestamp refreshes immediately.
+            Drop any <span className="font-mono font-semibold text-slate-800">.xlsx</span>,{' '}
+            <span className="font-mono font-semibold text-slate-800">.xls</span>, or{' '}
+            <span className="font-mono font-semibold text-slate-800">.csv</span> stock export.
+            Columns auto-map automatically and your weekly update timestamp refreshes immediately.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={downloadSample}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-100"
           >
             <Download className="h-3.5 w-3.5" />
             Sample CSV

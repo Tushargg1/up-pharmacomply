@@ -53,9 +53,9 @@ export function BranchSwitcherBar({
   return (
     <div className="no-print border-b border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 lg:flex-nowrap">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+            <span className="shrink-0 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
               Branches ({branches.length}):
             </span>
             {branches.map((branch) => {
