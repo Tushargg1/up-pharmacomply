@@ -105,9 +105,9 @@ export function AnimatedCircularProgressBar({
       </svg>
       <span
         data-current-value={currentPercent}
-        className="animate-in fade-in absolute inset-0 m-auto size-fit delay-(--delay) duration-(--transition-length) ease-linear"
+        className="animate-in fade-in absolute inset-0 m-auto size-fit text-current delay-(--delay) duration-(--transition-length) ease-linear"
       >
-        {currentPercent}
+        {currentPercent}%
       </span>
     </div>
   )

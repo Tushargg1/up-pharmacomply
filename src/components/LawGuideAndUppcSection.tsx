@@ -11,7 +11,6 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { RETAIL_VS_HOSPITAL_MATRIX, UPPC_SERVICES } from '@/data/upLawData'
-import { UiverseGlassListCard } from './ui/uiverse-controls'
 import { HowItWorksTimeline } from './ui/how-it-works-timeline'
 
 export function LawGuideAndUppcSection() {
@@ -72,32 +71,52 @@ export function LawGuideAndUppcSection() {
           </div>
 
           <div className="lg:col-span-5">
-            <UiverseGlassListCard
-              title="Non-Compliance Risks"
-              subtitle="Verified UP FSDA enforcement actions"
-              items={[
-                {
-                  primary: 'Show-Cause Notice',
-                  secondary: 'Issued if QR/URL or pharmacist photo is missing during inspection.',
-                  badge: 'Step 1',
-                },
-                {
-                  primary: 'Stop-Sale Order',
-                  secondary: 'Immediate halt on dispensing pending digital portal rectification.',
-                  badge: 'Step 2',
-                },
-                {
-                  primary: 'Drug Licence Suspension',
-                  secondary: 'Temporary or extended suspension of Form 20/21 licences.',
-                  badge: 'Severe',
-                },
-                {
-                  primary: 'PTR/PTC Overcharge Probe',
-                  secondary: 'Hospital pharmacies face audits on excessive patient billing.',
-                  badge: 'Hospital',
-                },
-              ]}
-            />
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
+                <p className="text-sm font-bold text-slate-900">Non-Compliance Risks</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Official UP FSDA enforcement actions
+                </p>
+              </div>
+              <ul className="divide-y divide-slate-100">
+                {[
+                  {
+                    title: 'Show-Cause Notice',
+                    desc: 'Issued if QR/URL or pharmacist photo is missing during inspection.',
+                    badge: 'Step 1',
+                    tone: 'bg-slate-100 text-slate-700',
+                  },
+                  {
+                    title: 'Stop-Sale Order',
+                    desc: 'Immediate halt on dispensing pending digital portal rectification.',
+                    badge: 'Step 2',
+                    tone: 'bg-amber-100 text-amber-800',
+                  },
+                  {
+                    title: 'Drug Licence Suspension',
+                    desc: 'Temporary or extended suspension of Form 20/21 licences.',
+                    badge: 'Severe',
+                    tone: 'bg-rose-100 text-rose-800',
+                  },
+                  {
+                    title: 'PTR/PTC Overcharge Probe',
+                    desc: 'Hospital pharmacies face audits on excessive patient billing.',
+                    badge: 'Hospital',
+                    tone: 'bg-teal-100 text-teal-800',
+                  },
+                ].map((item) => (
+                  <li key={item.title} className="flex items-start justify-between gap-3 px-5 py-4">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">{item.desc}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${item.tone}`}>
+                      {item.badge}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 

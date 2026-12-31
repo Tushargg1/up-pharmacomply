@@ -51,25 +51,24 @@ export function AuthModal({ onSuccess, onClose, initialMode = 'login' }: AuthMod
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
     >
       <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-6 text-white">
+        <div className="flex items-start justify-between border-b border-slate-200 bg-teal-50/70 p-6">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-teal-200 ring-1 ring-teal-400/30">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200">
               <Lock className="h-3 w-3" />
-              Protected Admin Access
+              Protected Store Login
             </span>
-            <h2 className="mt-2.5 text-xl font-extrabold">
-              {mode === 'login' ? 'Sign In to Dashboard' : 'Create Pharmacy Account'}
+            <h2 className="mt-2.5 text-xl font-bold text-slate-900">
+              {mode === 'login' ? 'Sign In to Your Store' : 'Create Pharmacy Account'}
             </h2>
-            <p className="mt-1 text-xs text-slate-300">
-              Admin edits require sign-in. Your <span className="font-mono text-teal-200">/p/:slug</span>{' '}
-              QR consumer page stays 100% public (zero login).
+            <p className="mt-1 text-xs text-slate-600">
+              Only you can edit store details. Your customer QR page stays 100% public with zero login.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close auth modal"
-            className="rounded-lg bg-white/10 p-1.5 text-white hover:bg-white/20"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-slate-800"
           >
             <X className="h-4 w-4" />
           </button>

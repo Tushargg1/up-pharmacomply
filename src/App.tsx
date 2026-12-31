@@ -3,18 +3,18 @@ import {
   AlertTriangle,
   ArrowRight,
   Bell,
-  Building2,
+  CheckCircle2,
   ClipboardCheck,
   Database,
   ExternalLink,
+  FileCheck2,
   FileSpreadsheet,
   Languages,
-  MapPinned,
   Menu,
   Package,
   QrCode,
+  ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Store,
 } from 'lucide-react'
 import {
@@ -33,13 +33,6 @@ import {
 import { api, getStoredToken, setStoredToken, type AuthUser } from './lib/api'
 import { COPY, type Lang } from './lib/i18n'
 import { downloadReadinessPdf } from './lib/pdfReport'
-import Silk from './components/ui/silk-background'
-import { RetroGrid } from './components/ui/retro-grid'
-import { ShimmerButton } from './components/ui/shimmer-button'
-import { AnimatedShinyText } from './components/ui/animated-shiny-text'
-import { Marquee } from './components/ui/marquee'
-import { StatCard } from './components/ui/stat-card'
-import { BentoGrid, type BentoItem } from './components/ui/bento-grid'
 import { AppSidebar, type AppTab } from './components/AppSidebar'
 import { BranchSwitcherBar } from './components/BranchSwitcherBar'
 import { LawGuideAndUppcSection } from './components/LawGuideAndUppcSection'
@@ -64,15 +57,55 @@ function getPublicSlugFromLocation(): string | null {
   return null
 }
 
-const TAB_TITLES: Record<AppTab, { en: string; hi: string; sub: string }> = {
-  overview: { en: 'Home Overview', hi: 'होम अवलोकन', sub: 'Start here — 3 simple steps to get compliant' },
-  store: { en: 'Store & Documents', hi: 'स्टोर व दस्तावेज़', sub: 'Licence details, pharmacist photo & PDF vault' },
-  stock: { en: 'Medicine Stock', hi: 'दवा स्टॉक', sub: 'Upload Marg/Busy/Vyapar Excel or manage items' },
-  qr: { en: 'Counter QR Poster', hi: 'काउंटर QR पोस्टर', sub: 'Print A4, Tent Card or Sticker & share on WhatsApp' },
-  expiry: { en: 'Expiry & Visit Log', hi: 'एक्सपायरी व रजिस्टर', sub: '30/60/90-day alerts, visits & PDF report' },
-  checklist: { en: 'Self-Check Audit', hi: 'स्व-जांच ऑडिट', sub: 'Check readiness before a Drug Inspector visit' },
-  law: { en: 'Rule Guide & UPPC', hi: 'नियम गाइड व UPPC', sub: 'Circular 3208 summary & UPPC online portal' },
-  plans: { en: 'Plans & Pricing', hi: 'प्लान्स व शुल्क', sub: 'Affordable plans for individual UP pharmacies' },
+const TAB_TITLES: Record<AppTab, { en: string; hi: string; sub: string; subHi: string }> = {
+  overview: {
+    en: 'Home',
+    hi: 'होम',
+    sub: '3 easy steps to make your store compliant',
+    subHi: 'अपने स्टोर को तैयार करने के 3 आसान चरण',
+  },
+  store: {
+    en: 'Store & Documents',
+    hi: 'स्टोर व दस्तावेज़',
+    sub: 'Licence details, pharmacist photo & PDF copies',
+    subHi: 'लाइसेंस विवरण, फार्मासिस्ट फोटो और PDF दस्तावेज़',
+  },
+  stock: {
+    en: 'Medicine Stock',
+    hi: 'दवा स्टॉक',
+    sub: 'Upload Marg/Busy/Vyapar Excel or add medicines',
+    subHi: 'Marg/Busy/Vyapar से Excel अपलोड करें या दवा जोड़ें',
+  },
+  qr: {
+    en: 'Counter QR Poster',
+    hi: 'काउंटर QR पोस्टर',
+    sub: 'Print poster for billing counter & share on WhatsApp',
+    subHi: 'बिलिंग काउंटर के लिए पोस्टर प्रिंट करें',
+  },
+  expiry: {
+    en: 'Expiry & Visit Log',
+    hi: 'एक्सपायरी व रजिस्टर',
+    sub: 'Check near-expiry stock & save inspector visits',
+    subHi: 'एक्सपायरी अलर्ट और निरीक्षण रिकॉर्ड रखें',
+  },
+  checklist: {
+    en: 'Self-Check Audit',
+    hi: 'स्व-जांच ऑडिट',
+    sub: 'Verify all Circular 3208 rules before inspection',
+    subHi: 'निरीक्षण से पहले सभी नियमों की जांच करें',
+  },
+  law: {
+    en: 'Rule Guide & UPPC',
+    hi: 'नियम गाइड व UPPC',
+    sub: 'Simple guide to UP FSDA 3208 & UPPC portal',
+    subHi: 'यूपी FSDA 3208 और UPPC पोर्टल की सरल जानकारी',
+  },
+  plans: {
+    en: 'Plans & Pricing',
+    hi: 'प्लान्स व शुल्क',
+    sub: 'Simple plans for individual UP pharmacies',
+    subHi: 'यूपी मेडिकल स्टोर्स के लिए सरल व किफ़ायती प्लान्स',
+  },
 }
 
 export function App() {
@@ -429,54 +462,53 @@ function WorkspaceApp() {
     downloadReadinessPdf({ profile, medicines, checkedIds, inspectionLogs, publicUrl })
   }
 
-  const quickStartBento: BentoItem[] = [
+  const tabMeta = TAB_TITLES[activeTab]
+
+  const setupSteps = [
     {
-      title: 'Step 1 · Add Store & Pharmacist Details',
-      meta: '2 min',
-      description: 'Enter Form 20/21 licences, upload certificate PDFs, and add your UPPC pharmacist photo.',
-      icon: <Store className="h-4 w-4" />,
+      step: '1',
+      tab: 'store' as AppTab,
+      icon: Store,
+      title: lang === 'hi' ? 'स्टोर व लाइसेंस विवरण भरें' : 'Add Store & Licence Details',
+      desc:
+        lang === 'hi'
+          ? 'अपना फॉर्म 20/21 नंबर, फार्मासिस्ट फोटो और लाइसेंस PDF अपलोड करें।'
+          : 'Enter Form 20/21 numbers, pharmacist photo, and upload licence PDFs.',
+      cta: lang === 'hi' ? 'स्टोर सेटअप खोलें' : 'Open Store Setup',
       status: `${documents.length}/4 docs`,
-      tags: ['Licence', 'UPPC', 'Photo'],
-      cta: 'Open →',
-      colSpan: 2,
-      hasPersistentHover: true,
+      done: documents.length >= 2,
     },
     {
-      title: 'Step 2 · Upload Weekly Stock',
-      meta: '1 min',
-      description: 'Import Excel/CSV straight from Marg, Busy, or Vyapar with Hindi export guides.',
-      icon: <FileSpreadsheet className="h-4 w-4" />,
-      status: `${medicines.length} items`,
-      tags: ['Marg', 'Busy', 'Vyapar'],
-      cta: 'Upload →',
+      step: '2',
+      tab: 'stock' as AppTab,
+      icon: FileSpreadsheet,
+      title: lang === 'hi' ? 'साप्ताहिक दवा स्टॉक अपलोड करें' : 'Upload Weekly Medicine Stock',
+      desc:
+        lang === 'hi'
+          ? 'Marg, Busy, Vyapar या Excel फ़ाइल डालें — कॉलम अपने आप जुड़ जाते हैं।'
+          : 'Drop your Excel or CSV export from Marg, Busy, or Vyapar in 1 minute.',
+      cta: lang === 'hi' ? 'स्टॉक अपलोड करें' : 'Upload Stock',
+      status: stockOverdue ? `${daysSinceUpdate}d overdue` : `${medicines.length} items`,
+      done: !stockOverdue && medicines.length > 0,
     },
     {
-      title: 'Step 3 · Print Counter QR Standee',
-      meta: 'Ready',
-      description: 'Choose A4 Wall Poster, 4×6" Tent Card, or Billing Desk Sticker and share on WhatsApp.',
-      icon: <QrCode className="h-4 w-4" />,
-      status: '3 Formats',
-      tags: ['Print', 'WhatsApp'],
-      cta: 'Print →',
-    },
-    {
-      title: 'Bonus · Self-Check, Expiry & Visit Register',
-      meta: `${readinessPct}% Ready`,
-      description: 'Track 30/60/90-day expiring batches, record Drug Inspector visits, and download PDF reports.',
-      icon: <ClipboardCheck className="h-4 w-4" />,
-      status: stockOverdue ? 'Stock Due' : 'On Track',
-      tags: ['Expiry', 'PDF', 'हिंदी'],
-      cta: 'Audit →',
-      colSpan: 2,
+      step: '3',
+      tab: 'qr' as AppTab,
+      icon: QrCode,
+      title: lang === 'hi' ? 'काउंटर QR पोस्टर प्रिंट करें' : 'Print Counter QR Poster',
+      desc:
+        lang === 'hi'
+          ? 'A4 वॉल पोस्टर, टेंट कार्ड या डेस्क स्टिकर प्रिंट कर बिलिंग काउंटर पर लगाएं।'
+          : 'Download or print A4, Tent Card, or Sticker for your billing counter.',
+      cta: lang === 'hi' ? 'QR पोस्टर देखें' : 'Print QR Poster',
+      status: lang === 'hi' ? '3 साइज़ तैयार' : '3 print sizes',
+      done: true,
     },
   ]
-  const tabActions: AppTab[] = ['store', 'stock', 'qr', 'checklist']
-
-  const tabMeta = TAB_TITLES[activeTab]
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Simple Left Sidebar */}
+      {/* Clean Simple Left Sidebar */}
       <AppSidebar
         activeTab={activeTab}
         onSelectTab={navigateTab}
@@ -492,36 +524,38 @@ function WorkspaceApp() {
         onSignOut={handleSignOut}
       />
 
-      {/* Right Workspace Column */}
+      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Simple Clean Top Navbar */}
-        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6">
+        {/* Clean Minimal Top Navbar */}
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open menu"
-              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
+              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold text-slate-950">
+              <p className="truncate text-base font-bold text-slate-900 leading-tight">
                 {lang === 'hi' ? tabMeta.hi : tabMeta.en}
               </p>
-              <p className="hidden truncate text-[11px] text-slate-500 sm:block">{tabMeta.sub}</p>
+              <p className="hidden truncate text-xs text-slate-500 sm:block">
+                {lang === 'hi' ? tabMeta.subHi : tabMeta.sub}
+              </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <span
-              className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold sm:inline-flex ${
+              className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium sm:inline-flex ${
                 dbOnline && authUser
                   ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                  : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
+                  : 'bg-slate-100 text-slate-600'
               }`}
             >
-              <Database className="h-3 w-3" />
+              <Database className="h-3.5 w-3.5" />
               {dbOnline && authUser ? t.dbConnected : t.dbLocal}
             </span>
 
@@ -530,19 +564,19 @@ function WorkspaceApp() {
                 type="button"
                 onClick={() => setShowAlerts((s) => !s)}
                 aria-label="Store reminders"
-                className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
               >
-                <Bell className="h-3.5 w-3.5" />
-                <span className="font-mono text-[11px]">{alerts.length}</span>
+                <Bell className="h-4 w-4" />
+                <span>{alerts.length}</span>
               </button>
             ) : null}
 
             <button
               type="button"
               onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-teal-50 hover:text-teal-900"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <Languages className="h-3.5 w-3.5" />
+              <Languages className="h-4 w-4 text-slate-500" />
               {lang === 'en' ? 'हिंदी' : 'EN'}
             </button>
 
@@ -550,7 +584,7 @@ function WorkspaceApp() {
               href={publicUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
             >
               <span className="hidden sm:inline">{t.publicView}</span>
               <span className="sm:hidden">Live</span>
@@ -561,40 +595,42 @@ function WorkspaceApp() {
 
         {/* Alerts drawer */}
         {showAlerts && alerts.length > 0 ? (
-          <div className="no-print border-b border-amber-200 bg-amber-50/90 px-4 py-3 sm:px-6">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-extrabold text-amber-950 uppercase">
-                {t.alertsTitle} ({alerts.length})
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowAlerts(false)}
-                className="text-xs font-semibold text-amber-900 underline"
-              >
-                Hide
-              </button>
-            </div>
-            <div className="grid gap-2 md:grid-cols-2">
-              {alerts.map((a) => (
-                <div
-                  key={a.id}
-                  className={`rounded-xl border px-3 py-2 text-xs ${
-                    a.severity === 'critical'
-                      ? 'border-rose-300 bg-rose-50 text-rose-900'
-                      : 'border-amber-300 bg-white text-amber-900'
-                  }`}
+          <div className="no-print border-b border-amber-200 bg-amber-50 px-4 py-3 sm:px-6">
+            <div className="mx-auto max-w-5xl">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-bold text-amber-950">
+                  {t.alertsTitle} ({alerts.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowAlerts(false)}
+                  className="text-xs font-semibold text-amber-900 underline"
                 >
-                  {a.message}
-                </div>
-              ))}
+                  Close
+                </button>
+              </div>
+              <div className="grid gap-2 md:grid-cols-2">
+                {alerts.map((a) => (
+                  <div
+                    key={a.id}
+                    className={`rounded-lg border px-3 py-2 text-xs ${
+                      a.severity === 'critical'
+                        ? 'border-rose-300 bg-rose-50 text-rose-900'
+                        : 'border-amber-200 bg-white text-amber-900'
+                    }`}
+                  >
+                    {a.message}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         ) : null}
 
-        {/* Weekly >6d Overdue Alert Banner */}
+        {/* Overdue weekly stock reminder */}
         {stockOverdue ? (
           <div className="no-print border-b border-amber-300 bg-amber-50 px-4 py-2.5 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
                 <span>
@@ -604,7 +640,7 @@ function WorkspaceApp() {
               <button
                 type="button"
                 onClick={() => navigateTab('stock')}
-                className="rounded-lg bg-amber-600 px-3 py-1 font-bold text-white hover:bg-amber-700"
+                className="rounded-lg bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700"
               >
                 {t.updateNowBtn}
               </button>
@@ -612,168 +648,216 @@ function WorkspaceApp() {
           </div>
         ) : null}
 
-        {/* Focused Section Content */}
+        {/* Main Content */}
         <main className="flex-1">
           {activeTab === 'overview' ? (
-            <>
-              {/* Hero with official React Bits Silk + Magic UI RetroGrid */}
-              <section className="no-print relative overflow-hidden bg-[#041f24] text-white">
-                <div className="pointer-events-none absolute inset-0">
-                  <Silk
-                    color="#0d9488"
-                    sheenColor="#99f6e4"
-                    speed={3.2}
-                    scale={1.15}
-                    noiseIntensity={1.2}
-                    sheen={0.55}
-                    depth={0.65}
-                    mouseInteraction
-                  />
-                </div>
-                <RetroGrid
-                  angle={65}
-                  cellSize={58}
-                  opacity={0.26}
-                  lightLineColor="rgba(94, 234, 212, 0.35)"
-                  darkLineColor="rgba(94, 234, 212, 0.35)"
-                  className="[&_div:last-child]:from-[#041f24] [&_div:last-child]:dark:from-[#041f24]"
-                />
-                <div className="relative z-10 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/35 bg-teal-950/60 px-3.5 py-1 text-xs font-semibold text-teal-100 backdrop-blur-md">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-teal-300" />
-                    <AnimatedShinyText className="mx-0 max-w-none text-teal-100/90 via-white/95 dark:text-teal-100/90">
-                      {t.heroBadge}
-                    </AnimatedShinyText>
-                  </span>
+            <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+              {/* Simple, Clean, Easy-to-Read Welcome Card */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-200">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {lang === 'hi'
+                    ? 'यूपी FSDA परिपत्र 3208 (1 नवंबर 2026 से लागू)'
+                    : 'UP FSDA Circular 3208 (Effective Nov 1, 2026)'}
+                </span>
 
-                  <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-                    {t.heroTitle1}{' '}
-                    <span className="bg-gradient-to-r from-teal-300 via-emerald-200 to-sky-300 bg-clip-text text-transparent">
-                      {t.heroTitle2}
-                    </span>
-                  </h1>
+                <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                  {t.heroTitle1}{' '}
+                  <span className="text-teal-700">{t.heroTitle2}</span>
+                </h1>
 
-                  <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-200/90 sm:text-base">
-                    {t.heroDesc}
-                  </p>
+                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                  {lang === 'hi'
+                    ? 'बिना किसी तकनीकी झंझट के अपना ऑनलाइन स्टोर पेज बनाएं, साप्ताहिक दवा स्टॉक अपलोड करें और बिलिंग काउंटर के लिए QR पोस्टर प्रिंट करें।'
+                    : 'No technical skills needed. Create your public store verification page, upload weekly medicine stock from Excel, and print your counter QR poster.'}
+                </p>
 
-                  <div className="mt-7 flex flex-wrap items-center gap-3">
-                    <ShimmerButton
-                      type="button"
-                      background="rgba(13, 148, 136, 1)"
-                      shimmerColor="#99f6e4"
-                      borderRadius="12px"
-                      className="gap-2 px-5 py-2.5 text-sm font-semibold"
-                      onClick={() => navigateTab('store')}
-                    >
-                      <ShieldCheck className="h-4 w-4" />
-                      {t.heroCtaBuild}
-                    </ShimmerButton>
-                    <button
-                      type="button"
-                      onClick={() => navigateTab('qr')}
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-md hover:bg-white/20"
-                    >
-                      <QrCode className="h-4 w-4 text-teal-300" />
-                      {t.heroCtaQr}
-                    </button>
-                  </div>
-
-                  <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard
-                      label="UP Districts"
-                      value={75}
-                      delta="Mandatory"
-                      deltaTone="emerald"
-                      hint="Retail & hospital stores"
-                      icon={<MapPinned className="h-4 w-4" />}
-                    />
-                    <StatCard
-                      label="Readiness Score"
-                      value={readinessPct}
-                      suffix="%"
-                      delta={readinessPct === 100 ? 'Ready' : 'In Progress'}
-                      deltaTone={readinessPct === 100 ? 'emerald' : 'amber'}
-                      hint={`${applicableChecklist.length} active checks`}
-                      icon={<ClipboardCheck className="h-4 w-4" />}
-                    />
-                    <StatCard
-                      label="Active Medicines"
-                      value={medicines.length}
-                      delta={stockOverdue ? `${daysSinceUpdate}d Due` : 'Updated'}
-                      deltaTone={stockOverdue ? 'amber' : 'emerald'}
-                      hint={profile.pharmacyType === 'hospital' ? 'PTR & PTC active' : 'MRP & stock'}
-                      icon={<Package className="h-4 w-4" />}
-                    />
-                    <StatCard
-                      label="Setup Time"
-                      value={5}
-                      suffix=" min"
-                      delta="Zero Login QR"
-                      deltaTone="emerald"
-                      hint="Free WhatsApp help"
-                      icon={<Building2 className="h-4 w-4" />}
-                    />
-                  </div>
-                </div>
-              </section>
-
-              {/* District ticker */}
-              <div className="no-print border-b border-slate-200 bg-white py-2.5">
-                <Marquee className="[--duration:42s]" pauseOnHover>
-                  {[
-                    'Lucknow', 'Varanasi', 'Prayagraj', 'Kanpur Nagar', 'Noida',
-                    'Ghaziabad', 'Agra', 'Meerut', 'Gorakhpur', 'Ayodhya',
-                    'Bareilly', 'Jhansi', 'Circular 3208 Ready', 'PTR & PTC Pricing',
-                  ].map((item) => (
-                    <span
-                      key={item}
-                      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
-                      {item}
-                    </span>
-                  ))}
-                </Marquee>
-              </div>
-
-              {/* Simple 3-Step Quick Start Bento */}
-              <div className="no-print mx-auto max-w-6xl px-4 py-10 sm:px-6">
-                <div className="mb-5">
-                  <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
-                    {lang === 'hi' ? 'शुरू करने के 3 आसान चरण' : 'Get Ready in 3 Simple Steps'}
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-600">
-                    {lang === 'hi'
-                      ? 'बाईं ओर के मेनू से या नीचे दिए गए कार्ड से किसी भी अनुभाग पर सीधे जाएं।'
-                      : 'Click any card below or use the sidebar on the left to jump straight into a section.'}
-                  </p>
-                </div>
-
-                <div className="grid gap-3.5">
-                  {quickStartBento.map((item, idx) => (
-                    <button
-                      key={item.title}
-                      type="button"
-                      onClick={() => navigateTab(tabActions[idx])}
-                      className="hidden"
-                      aria-hidden="true"
-                    />
-                  ))}
-                  <div
-                    onClick={(e) => {
-                      const card = (e.target as HTMLElement).closest('a, div[class*="group relative"]')
-                      if (!card) return
-                      const idx = Array.from(card.parentElement?.children || []).indexOf(card)
-                      if (idx >= 0 && tabActions[idx]) navigateTab(tabActions[idx])
-                    }}
-                    className="cursor-pointer"
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('store')}
+                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
                   >
-                    <BentoGrid items={quickStartBento} />
-                  </div>
+                    {t.heroCtaBuild}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('qr')}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                  >
+                    <QrCode className="h-4 w-4 text-teal-700" />
+                    {t.heroCtaQr}
+                  </button>
+                  <a
+                    href={publicUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-teal-700 hover:underline"
+                  >
+                    {t.heroCtaPreview}
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
                 </div>
               </div>
-            </>
+
+              {/* 4 Clean Light Summary Tiles */}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>{lang === 'hi' ? 'तैयारी स्कोर' : 'Readiness Score'}</span>
+                    <ClipboardCheck className="h-4 w-4 text-teal-600" />
+                  </div>
+                  <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+                    {readinessPct}%
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {checkedIds.length} / {applicableChecklist.length}{' '}
+                    {lang === 'hi' ? 'चेक पूरे' : 'checks done'}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>{lang === 'hi' ? 'दवाइयां सूची में' : 'Medicines Listed'}</span>
+                    <Package className="h-4 w-4 text-teal-600" />
+                  </div>
+                  <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+                    {medicines.length}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {profile.pharmacyType === 'hospital'
+                      ? 'PTR & PTC active'
+                      : 'Retail stock mode'}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>{lang === 'hi' ? 'अपलोड दस्तावेज़' : 'Uploaded Documents'}</span>
+                    <FileCheck2 className="h-4 w-4 text-teal-600" />
+                  </div>
+                  <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+                    {documents.length} / 4
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {lang === 'hi' ? 'लाइसेंस व UPPC फोटो' : 'Licences & UPPC photo'}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>{lang === 'hi' ? 'अंतिम स्टॉक अपडेट' : 'Last Stock Update'}</span>
+                    <ShieldAlert
+                      className={`h-4 w-4 ${stockOverdue ? 'text-amber-600' : 'text-emerald-600'}`}
+                    />
+                  </div>
+                  <p
+                    className={`mt-2 text-2xl font-bold tabular-nums ${
+                      stockOverdue ? 'text-amber-700' : 'text-slate-900'
+                    }`}
+                  >
+                    {daysSinceUpdate === 0 ? (lang === 'hi' ? 'आज' : 'Today') : `${daysSinceUpdate}d ago`}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {stockOverdue
+                      ? lang === 'hi'
+                        ? 'अपडेट करना ज़रूरी है'
+                        : 'Update needed now'
+                      : lang === 'hi'
+                      ? '7 दिन नियम के भीतर'
+                      : 'Within 7-day rule'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Simple 3-Step Getting Started Cards */}
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  {lang === 'hi' ? 'शुरू करने के 3 आसान चरण' : 'Follow These 3 Simple Steps'}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {lang === 'hi'
+                    ? 'किसी भी कार्ड पर क्लिक करके सीधे वह अनुभाग खोलें।'
+                    : 'Click any step below to open that section directly.'}
+                </p>
+
+                <div className="mt-4 grid gap-4 md:grid-cols-3">
+                  {setupSteps.map((s) => {
+                    const Icon = s.icon
+                    return (
+                      <button
+                        key={s.step}
+                        type="button"
+                        onClick={() => navigateTab(s.tab)}
+                        className="group flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left transition-colors hover:border-teal-400 hover:bg-teal-50/30"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-100 text-sm font-bold text-teal-800">
+                              {s.step}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                s.done
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {s.done ? <CheckCircle2 className="h-3 w-3" /> : null}
+                              {s.status}
+                            </span>
+                          </div>
+                          <div className="mt-4 flex items-center gap-2 text-slate-900">
+                            <Icon className="h-4 w-4 text-teal-700" />
+                            <h3 className="text-base font-bold">{s.title}</h3>
+                          </div>
+                          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{s.desc}</p>
+                        </div>
+                        <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 group-hover:underline">
+                          {s.cta}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Simple Secondary Shortcuts */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  {
+                    tab: 'expiry' as AppTab,
+                    label: lang === 'hi' ? 'एक्सपायरी व विज़िट लॉग' : 'Expiry & Visit Log',
+                    sub: lang === 'hi' ? '30/60/90 दिन अलर्ट व PDF' : 'Alerts & PDF report',
+                  },
+                  {
+                    tab: 'checklist' as AppTab,
+                    label: lang === 'hi' ? 'स्व-जांच ऑडिट' : 'Self-Check Audit',
+                    sub: lang === 'hi' ? `${readinessPct}% तैयारी स्कोर` : `${readinessPct}% ready`,
+                  },
+                  {
+                    tab: 'law' as AppTab,
+                    label: lang === 'hi' ? 'नियम गाइड व UPPC' : 'Rule Guide & UPPC',
+                    sub: lang === 'hi' ? 'परिपत्र 3208 की सरल जानकारी' : 'Simple law summary',
+                  },
+                ].map((link) => (
+                  <button
+                    key={link.tab}
+                    type="button"
+                    onClick={() => navigateTab(link.tab)}
+                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-teal-300 hover:bg-slate-50"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">{link.label}</p>
+                      <p className="text-xs text-slate-500">{link.sub}</p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : null}
 
           {activeTab === 'store' ? (
@@ -785,7 +869,7 @@ function WorkspaceApp() {
                 onCreate={(d) => void handleCreateBranch(d)}
                 onDelete={(id) => void handleDeleteBranch(id)}
               />
-              <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+              <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
                 <PortalBuilderSection
                   profile={profile}
                   onChange={persistProfileUpdate}
@@ -798,8 +882,8 @@ function WorkspaceApp() {
                   onDelete={handleDeleteDocument}
                 />
                 {grievances.length > 0 ? (
-                  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 className="mb-3 text-sm font-extrabold text-slate-900">
+                  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+                    <h3 className="mb-3 text-sm font-bold text-slate-900">
                       Customer Inquiries & Grievances ({openGrievanceCount} open)
                     </h3>
                     <div className="divide-y divide-slate-100 text-xs">
@@ -838,7 +922,7 @@ function WorkspaceApp() {
                   <button
                     type="button"
                     onClick={() => navigateTab('stock')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
+                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
                   >
                     Next Step: Medicine Stock
                     <ArrowRight className="h-4 w-4" />
@@ -849,7 +933,7 @@ function WorkspaceApp() {
           ) : null}
 
           {activeTab === 'stock' ? (
-            <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
               <StockInventorySection
                 medicines={medicines}
                 pharmacyType={profile.pharmacyType}
@@ -866,7 +950,7 @@ function WorkspaceApp() {
                 <button
                   type="button"
                   onClick={() => navigateTab('qr')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
+                  className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
                 >
                   Next Step: Counter QR Poster
                   <ArrowRight className="h-4 w-4" />
@@ -876,13 +960,13 @@ function WorkspaceApp() {
           ) : null}
 
           {activeTab === 'qr' ? (
-            <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
               <QrPosterSection profile={profile} publicUrl={publicUrl} lang={lang} />
             </div>
           ) : null}
 
           {activeTab === 'expiry' ? (
-            <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
               <ExpiryAndInspectionSection
                 medicines={medicines}
                 inspectionLogs={inspectionLogs}
@@ -895,7 +979,7 @@ function WorkspaceApp() {
           ) : null}
 
           {activeTab === 'checklist' ? (
-            <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
               <ChecklistSection
                 pharmacyType={profile.pharmacyType}
                 checkedIds={checkedIds}
@@ -915,13 +999,13 @@ function WorkspaceApp() {
           ) : null}
 
           {activeTab === 'law' ? (
-            <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
               <LawGuideAndUppcSection />
             </div>
           ) : null}
 
           {activeTab === 'plans' ? (
-            <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
               <PricingSection
                 profile={profile}
                 lang={lang}
@@ -933,8 +1017,8 @@ function WorkspaceApp() {
           ) : null}
         </main>
 
-        <footer className="no-print border-t border-slate-200 bg-white px-4 py-5 text-xs text-slate-500 sm:px-6">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+        <footer className="no-print border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 sm:px-6">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
             <p>
               <strong>UP PharmaComply</strong> · Circular FSDA/OC/2026-27/3208 ·{' '}
               <a
@@ -946,16 +1030,14 @@ function WorkspaceApp() {
                 uppc.up.gov.in
               </a>
             </p>
-            <div className="flex items-center gap-2">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent('Hi, I need help setting up my medical store on UP PharmaComply.')}`}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
-              >
-                WhatsApp Support
-              </a>
-            </div>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent('Hi, I need help setting up my medical store on UP PharmaComply.')}`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+            >
+              WhatsApp Support
+            </a>
           </div>
         </footer>
       </div>

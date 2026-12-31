@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import type { PharmacyProfile } from '@/data/upLawData'
 import { COPY, type Lang } from '@/lib/i18n'
-import { BorderBeam } from './ui/border-beam'
 
 interface QrPosterSectionProps {
   profile: PharmacyProfile
@@ -166,25 +165,17 @@ export function QrPosterSection({ profile, publicUrl, lang }: QrPosterSectionPro
         {/* Printable Poster Preview */}
         <div className="flex justify-center lg:col-span-7">
           <div
-            className={`print-only-poster relative overflow-hidden border-2 border-slate-900 bg-white shadow-xl transition-all ${
+            className={`print-only-poster border-2 border-slate-800 bg-white shadow-sm transition-all ${
               template === 'a4'
                 ? 'w-full rounded-2xl p-8'
                 : template === 'tent'
                 ? 'w-full max-w-md rounded-2xl p-6'
-                : 'w-full max-w-xs rounded-3xl p-5'
+                : 'w-full max-w-xs rounded-2xl p-5'
             }`}
           >
-            <BorderBeam
-              size={120}
-              duration={11}
-              colorFrom="#0d9488"
-              colorTo="#0284c7"
-              className="no-print"
-            />
-
             <div className="flex flex-col items-center text-center">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-950 px-3.5 py-1 text-[10px] font-bold tracking-wider text-teal-200 uppercase">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3.5 py-1 text-[11px] font-bold tracking-wide text-teal-900 uppercase ring-1 ring-teal-200">
+                <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
                 {template === 'sticker'
                   ? 'UP FSDA 3208'
                   : 'UP FSDA Circular No. FSDA/OC/2026-27/3208'}

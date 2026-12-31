@@ -169,64 +169,42 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
               key={plan.id}
               className={`relative flex flex-col justify-between rounded-2xl border p-6 transition-all ${
                 plan.recommended
-                  ? 'border-teal-600 bg-slate-950 text-white shadow-xl shadow-teal-950/15'
+                  ? 'border-2 border-teal-600 bg-white text-slate-900 shadow-md'
                   : 'border-slate-200 bg-white text-slate-900 shadow-sm hover:border-teal-300'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-extrabold">
+                  <h3 className="text-lg font-bold">
                     {lang === 'hi' ? plan.nameHi : plan.name}
                   </h3>
                   {plan.recommended ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/20 px-2.5 py-0.5 text-[10px] font-bold text-teal-200 ring-1 ring-teal-400/30">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold text-teal-800">
                       <Sparkles className="h-3 w-3" /> Popular
                     </span>
                   ) : null}
                 </div>
-                <p
-                  className={`mt-1 text-xs ${
-                    plan.recommended ? 'text-slate-300' : 'text-slate-500'
-                  }`}
-                >
-                  {plan.tagline}
-                </p>
+                <p className="mt-1 text-xs text-slate-500">{plan.tagline}</p>
 
                 <div className="mt-5 flex flex-wrap items-baseline gap-2">
-                  <span className="font-mono text-3xl font-extrabold tabular-nums">
+                  <span className="font-mono text-3xl font-extrabold text-slate-900 tabular-nums">
                     ₹{annual ? plan.yearly.toLocaleString('en-IN') : plan.monthly}
                   </span>
-                  <span
-                    className={`text-xs ${
-                      plan.recommended ? 'text-slate-400' : 'text-slate-500'
-                    }`}
-                  >
+                  <span className="text-xs text-slate-500">
                     {annual ? '/year' : '/month'}
                   </span>
                   {annual ? (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        plan.recommended
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                       {plan.saveText}
                     </span>
                   ) : null}
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs">
+                <ul className="mt-5 space-y-2.5 text-sm">
                   {plan.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
-                      <Check
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${
-                          plan.recommended ? 'text-emerald-400' : 'text-teal-600'
-                        }`}
-                      />
-                      <span className={plan.recommended ? 'text-slate-200' : 'text-slate-700'}>
-                        {feat}
-                      </span>
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
+                      <span className="text-slate-700">{feat}</span>
                     </li>
                   ))}
                 </ul>
@@ -236,11 +214,11 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
                 <button
                   type="button"
                   onClick={() => handleActivate(plan.id)}
-                  className={`w-full rounded-xl px-4 py-2.5 text-xs font-bold transition-colors ${
+                  className={`w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
                     isCurrent
                       ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                       : plan.recommended
-                      ? 'bg-teal-500 text-slate-950 hover:bg-teal-400'
+                      ? 'bg-teal-700 text-white hover:bg-teal-800'
                       : 'bg-slate-900 text-white hover:bg-teal-800'
                   }`}
                 >
@@ -250,11 +228,7 @@ export function PricingSection({ profile, lang, onSelectPlan }: PricingSectionPr
                   href={waSetupUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
-                    plan.recommended
-                      ? 'border-white/20 text-teal-200 hover:bg-white/10'
-                      : 'border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800'
-                  }`}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-800"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
                   Get Help on WhatsApp

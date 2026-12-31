@@ -132,15 +132,15 @@ export function AppSidebar({
           }}
           className="flex items-center gap-2.5 text-left"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-slate-950 text-white shadow-sm">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold tracking-tight text-slate-950 leading-none">
+            <p className="truncate text-sm font-bold tracking-tight text-slate-900 leading-none">
               UP PharmaComply
             </p>
-            <p className="mt-0.5 text-[10px] font-semibold tracking-wider text-teal-700 uppercase">
-              {lang === 'hi' ? 'यूपी मेडिकल स्टोर सुइट' : 'For UP Medical Stores'}
+            <p className="mt-0.5 text-[11px] font-medium text-teal-700">
+              {lang === 'hi' ? 'यूपी मेडिकल स्टोर सुइट' : 'UP Medical Store App'}
             </p>
           </div>
         </button>
@@ -171,8 +171,8 @@ export function AppSidebar({
                     : item.badgeTone === 'rose'
                     ? 'bg-rose-100 text-rose-800'
                     : active
-                    ? 'bg-white/20 text-teal-100'
-                    : 'bg-teal-50 text-teal-800'
+                    ? 'bg-teal-100 text-teal-900'
+                    : 'bg-slate-100 text-slate-700'
 
                 return (
                   <li key={item.id}>
@@ -182,20 +182,20 @@ export function AppSidebar({
                         onSelectTab(item.id)
                         onCloseMobile()
                       }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-all ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-colors ${
                         active
-                          ? 'bg-teal-950 text-white shadow-sm'
-                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+                          ? 'bg-teal-50 text-teal-900 ring-1 ring-teal-200'
+                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Icon
-                          className={`h-4 w-4 shrink-0 ${active ? 'text-teal-300' : 'text-slate-400'}`}
+                          className={`h-4 w-4 shrink-0 ${active ? 'text-teal-700' : 'text-slate-400'}`}
                         />
                         <span className="truncate">{lang === 'hi' ? item.labelHi : item.label}</span>
                       </span>
                       {item.badge ? (
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${badgeCls}`}>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeCls}`}>
                           {item.badge}
                         </span>
                       ) : null}

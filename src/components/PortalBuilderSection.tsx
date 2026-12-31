@@ -13,7 +13,6 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { UP_DISTRICTS, type PharmacyProfile } from '@/data/upLawData'
-import { BorderBeam } from './ui/border-beam'
 import { UiverseToggle } from './ui/uiverse-controls'
 
 interface PortalBuilderSectionProps {
@@ -319,26 +318,24 @@ export function PortalBuilderSection({
           </div>
         </div>
 
-        {/* Live Public Compliance Preview Card with Magic UI BorderBeam */}
+        {/* Live Public Compliance Preview Card */}
         <div className="lg:col-span-5">
           <div className="sticky top-24">
-            <div className="relative overflow-hidden rounded-2xl border border-teal-200 bg-white shadow-xl shadow-slate-900/5">
-              <BorderBeam size={110} duration={9} colorFrom="#0d9488" colorTo="#0ea5e9" />
-
-              <div className="bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-5 text-white">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-teal-100 bg-teal-50/70 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Public Preview · No Login
                   </span>
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-teal-100">
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200">
                     {isHospital ? 'Hospital Pharmacy' : 'Retail Store'}
                   </span>
                 </div>
-                <h3 className="mt-3 text-xl font-extrabold tracking-tight">
+                <h3 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
                   {profile.storeName || 'Your Pharmacy Name'}
                 </h3>
-                <p className="mt-0.5 text-xs text-teal-200/90">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Prop. {profile.licenceHolderName || '—'} · {profile.district}, Uttar Pradesh
                 </p>
               </div>

@@ -83,38 +83,38 @@ export function ChecklistSection({
         </div>
       </div>
 
-      {/* Magic UI AnimatedCircularProgressBar + Breakdown */}
-      <div className="mb-6 rounded-2xl border border-slate-200 bg-slate-950 p-6 text-white shadow-lg">
+      {/* Clean Light Readiness Summary Card */}
+      <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-center gap-5">
             <AnimatedCircularProgressBar
               value={pct}
-              gaugePrimaryColor={pct === 100 ? '#34d399' : pct >= 60 ? '#14b8a6' : '#f59e0b'}
-              gaugeSecondaryColor="rgba(255,255,255,0.12)"
-              className="size-24 shrink-0 text-white"
+              gaugePrimaryColor={pct === 100 ? '#059669' : pct >= 60 ? '#0d9488' : '#d97706'}
+              gaugeSecondaryColor="#e2e8f0"
+              className="size-24 shrink-0 text-slate-900"
             />
             <div>
-              <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+              <p className="text-xs font-bold tracking-wider text-teal-700 uppercase">
                 Overall Readiness Score
               </p>
-              <p className="mt-1 text-lg font-extrabold text-white">
-                {completedCount} of {applicable.length} checks verified
+              <p className="mt-1 text-xl font-bold text-slate-900">
+                {completedCount} of {applicable.length} checks completed
               </p>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Live Circular 3208 audit gauge
+              <p className="mt-0.5 text-xs text-slate-500">
+                Tick each item below to track your inspection readiness.
               </p>
             </div>
           </div>
           <span
-            className={`rounded-full px-3.5 py-1 text-xs font-bold ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
               pct === 100
-                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40'
+                ? 'bg-emerald-100 text-emerald-800'
                 : pct >= 60
-                ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
-                : 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40'
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-rose-100 text-rose-800'
             }`}
           >
-            {pct === 100 ? 'Inspection Ready' : pct >= 60 ? 'Nearly Compliant' : 'Action Required'}
+            {pct === 100 ? 'Inspection Ready' : pct >= 60 ? 'Nearly Ready' : 'Action Needed'}
           </span>
         </div>
 
@@ -124,19 +124,19 @@ export function ChecklistSection({
             const catDone = catItems.filter((i) => checkedIds.includes(i.id)).length
             const catPct = Math.round((catDone / catItems.length) * 100)
             return (
-              <div key={cat} className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
-                <div className="flex items-center justify-between text-[11px] text-slate-300">
-                  <span className="truncate font-medium">{cat}</span>
-                  <span className="font-mono font-bold text-white">{catPct}%</span>
+              <div key={cat} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center justify-between text-[11px] text-slate-700">
+                  <span className="truncate font-semibold">{cat}</span>
+                  <span className="font-mono font-bold text-slate-900">{catPct}%</span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${CATEGORY_COLORS[cat] || 'bg-teal-500'}`}
+                    className={`h-full rounded-full transition-all duration-300 ${CATEGORY_COLORS[cat] || 'bg-teal-600'}`}
                     style={{ width: `${catPct}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-[10px] text-slate-400">
-                  {catDone}/{catItems.length} verified
+                <p className="mt-1.5 text-[10px] text-slate-500">
+                  {catDone}/{catItems.length} done
                 </p>
               </div>
             )
