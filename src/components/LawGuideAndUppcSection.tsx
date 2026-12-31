@@ -1,78 +1,23 @@
 import { useState } from 'react'
 import {
   AlertOctagon,
-  Building2,
   CalendarClock,
   Check,
   ExternalLink,
-  FileSpreadsheet,
   FileText,
   Landmark,
-  Languages,
   Minus,
-  QrCode,
   Scale,
   ShieldCheck,
 } from 'lucide-react'
 import { RETAIL_VS_HOSPITAL_MATRIX, UPPC_SERVICES } from '@/data/upLawData'
 import { UiverseGlassListCard } from './ui/uiverse-controls'
-import { BentoGrid, type BentoItem } from './ui/bento-grid'
 import { HowItWorksTimeline } from './ui/how-it-works-timeline'
 
 export function LawGuideAndUppcSection() {
   const [activeServiceId, setActiveServiceId] = useState<string>(UPPC_SERVICES[0].id)
   const activeService =
     UPPC_SERVICES.find((s) => s.id === activeServiceId) ?? UPPC_SERVICES[0]
-
-  const platformBentoItems: BentoItem[] = [
-    {
-      title: 'Zero-Login Store Verification Page',
-      meta: '5-Min Setup',
-      description:
-        'Your dedicated public link showing exact Form 20/21 licence numbers, proprietor name, shop address, and UPPC pharmacist photo — no login or OTP for customers.',
-      icon: <Building2 className="h-4 w-4" />,
-      status: 'Circular 3208',
-      tags: ['Retail', 'Hospital', 'Verified'],
-      cta: 'Set Up →',
-      href: '#builder',
-      colSpan: 2,
-      hasPersistentHover: true,
-    },
-    {
-      title: '1-Click Billing Software Sync',
-      meta: '.xlsx / .csv',
-      description:
-        'Upload exports from Marg, Busy, Vyapar, or Excel to refresh weekly medicine stock, PTR, PTC & MRP in under 1 minute.',
-      icon: <FileSpreadsheet className="h-4 w-4" />,
-      status: 'Auto-Map',
-      tags: ['Marg', 'Busy', 'Vyapar'],
-      cta: 'Upload →',
-      href: '#stock',
-    },
-    {
-      title: 'Ready-to-Print Counter QR Standees',
-      meta: 'EN / हिंदी',
-      description:
-        'Print A4 Wall Posters, 4×6" Counter Tent Cards, or 10×10 cm Billing Desk Stickers and share your store link on WhatsApp.',
-      icon: <QrCode className="h-4 w-4" />,
-      status: '3 Templates',
-      tags: ['Print', 'WhatsApp'],
-      cta: 'Print QR →',
-      href: '#qr',
-    },
-    {
-      title: 'Expiry Alerts, Visit Register & PDF Report',
-      meta: '30/60/90d',
-      description:
-        'Spot expiring medicines early, get weekly stock-due reminders, log Drug Inspector visits, and download inspection-ready PDF reports.',
-      icon: <Languages className="h-4 w-4" />,
-      status: 'Inspection Safe',
-      tags: ['Reminders', 'PDF', 'हिंदी'],
-      cta: 'Open Logs →',
-      href: '#expiry-logs',
-      colSpan: 2,
-    },
-  ]
 
   const circularTimelineSteps = [
     {
@@ -100,26 +45,8 @@ export function LawGuideAndUppcSection() {
 
   return (
     <>
-      {/* 21st.dev Kokonut UI Bento Grid */}
-      <section className="scroll-mt-20 pt-14 pb-6">
-        <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-3 py-1 text-xs font-semibold text-teal-900">
-              Platform Capabilities
-            </span>
-            <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              Everything Required for Circular 3208
-            </h2>
-          </div>
-          <p className="text-xs text-slate-500">
-            Jump straight into any compliance workflow
-          </p>
-        </div>
-        <BentoGrid items={platformBentoItems} />
-      </section>
-
       {/* Law Guide & Comparison Matrix */}
-      <section id="law-guide" className="scroll-mt-20 py-14">
+      <section id="law-guide" className="scroll-mt-20 py-10">
         <div className="mb-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
             <Scale className="h-3.5 w-3.5" />
