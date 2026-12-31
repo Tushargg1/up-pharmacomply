@@ -21,6 +21,19 @@ export interface PharmacyProfile {
   publicSlug: string
   lastStockUpdateIso: string
   checkedIds?: string[]
+  plan?: 'retail' | 'hospital' | 'chain'
+  customSubdomain?: string
+}
+
+export interface ComplianceAlert {
+  id: string
+  pharmacyId: string
+  storeName: string
+  district: string
+  alertType: 'stock_overdue' | 'expiry_30d' | 'expired'
+  severity: 'warning' | 'critical'
+  message: string
+  createdAt: string
 }
 
 export interface MedicineItem {
@@ -69,6 +82,7 @@ export interface ChecklistItem {
   title: string
   titleHi: string
   detail: string
+  detailHi?: string
   appliesTo: 'both' | 'hospital'
   mandatory: boolean
 }
@@ -308,6 +322,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Active public website with ZERO login / OTP wall',
     titleHi: 'बिना लॉगिन / OTP के सक्रिय सार्वजनिक वेबसाइट',
     detail: 'Consumers and Drug Inspectors must open the compliance page directly on mobile or desktop without signing in.',
+    detailHi: 'ग्राहक और ड्रग इंस्पेक्टर बिना साइन-इन किए मोबाइल या कंप्यूटर पर सीधे अनुपालन पेज खोल सकें।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -317,6 +332,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Exact legal firm name matching drug licence',
     titleHi: 'ड्रग लाइसेंस से हूबहू मेल खाने वाला फर्म का नाम',
     detail: 'Name displayed on the website must match the Form 20 / Form 21 licence certificate character-for-character.',
+    detailHi: 'वेबसाइट पर प्रदर्शित नाम फॉर्म 20 / फॉर्म 21 लाइसेंस प्रमाणपत्र से अक्षर-दर-अक्षर मेल खाना चाहिए।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -326,6 +342,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Form 20 / 21 (or 20B / 21B) licence numbers & holder name',
     titleHi: 'फॉर्म 20 / 21 लाइसेंस नंबर और धारक का नाम',
     detail: 'Clearly show all active retail/wholesale drug licence numbers, validity dates, and proprietor/holder name.',
+    detailHi: 'सभी सक्रिय ड्रग लाइसेंस संख्या, वैधता तिथि और मालिक का नाम स्पष्ट रूप से दर्शाएं।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -335,6 +352,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Complete licensed premises address',
     titleHi: 'लाइसेंस प्राप्त परिसर का पूरा पता',
     detail: 'Must match the physical shop/hospital floor address approved by the UP FSDA licensing authority.',
+    detailHi: 'यूपी FSDA द्वारा स्वीकृत दुकान या अस्पताल परिसर का पूरा और सही पता होना चाहिए।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -344,6 +362,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Registered pharmacist full name & qualification',
     titleHi: 'पंजीकृत फार्मासिस्ट का पूरा नाम व योग्यता',
     detail: 'Display D.Pharm / B.Pharm / M.Pharm / Pharm.D qualification of the physically present registered pharmacist.',
+    detailHi: 'ड्यूटी पर उपस्थित फार्मासिस्ट की योग्यता (D.Pharm / B.Pharm / M.Pharm / Pharm.D) दर्शाएं।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -353,6 +372,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'UPPC registration number & clear photograph',
     titleHi: 'UPPC पंजीकरण संख्या और स्पष्ट फोटो',
     detail: 'Curbs proxy-pharmacist practice; inspectors verify the person at the counter against the published photo and UPPC ID.',
+    detailHi: 'प्रॉक्सी फार्मासिस्ट प्रथा को रोकने हेतु निरीक्षण के समय फोटो और UPPC आईडी से मिलान किया जाता है।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -362,6 +382,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Medicine stock list updated weekly',
     titleHi: 'साप्ताहिक अपडेटेड दवा स्टॉक सूची',
     detail: 'Inventory availability must be refreshed at least once every 7 days with a visible "Last Updated" timestamp.',
+    detailHi: 'दवा स्टॉक कम से कम हर 7 दिन में एक बार "अंतिम अपडेट" समय के साथ अपडेट होना अनिवार्य है।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -371,6 +392,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Manufacturer, brand & generic names published',
     titleHi: 'निर्माता कंपनी, ब्रांड और जेनेरिक नाम प्रकाशित',
     detail: 'Mandatory for hospital-attached and in-patient pharmacies so patients can compare identical molecules.',
+    detailHi: 'अस्पताल फार्मेसियों के लिए अनिवार्य ताकि मरीज समान साल्ट वाली दवाओं की तुलना कर सकें।',
     appliesTo: 'hospital',
     mandatory: true,
   },
@@ -380,6 +402,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'PTR (Purchase Price) & PTC (Patient Price) disclosed',
     titleHi: 'PTR (खरीद मूल्य) एवं PTC (मरीज मूल्य) प्रदर्शित',
     detail: 'Hospital pharmacies must transparently publish Price to Retailer (PTR) alongside Price to Consumer (PTC).',
+    detailHi: 'अस्पताल फार्मेसी को खरीद मूल्य (PTR) और मरीज मूल्य (PTC) पारदर्शी रूप से दिखाना अनिवार्य है।',
     appliesTo: 'hospital',
     mandatory: true,
   },
@@ -389,6 +412,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Scannable QR code & plain URL at billing counter',
     titleHi: 'बिलिंग काउंटर पर स्कैन योग्य QR कोड व URL',
     detail: 'Place a printed QR standee at the cash desk linking straight to the public compliance page.',
+    detailHi: 'बिलिंग काउंटर पर प्रिंटेड QR स्टैंडी लगाएं जो सीधे सार्वजनिक अनुपालन पेज खोले।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -398,6 +422,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Active UPPC online renewal & OTP-linked profile',
     titleHi: 'सक्रिय UPPC ऑनलाइन नवीनीकरण व OTP-लिंक्ड प्रोफ़ाइल',
     detail: 'Ensure the appointed pharmacist registration is renewed digitally on apps.uppc.in with valid mobile/email.',
+    detailHi: 'सुनिश्चित करें कि फार्मासिस्ट पंजीकरण apps.uppc.in पर सक्रिय व OTP-लिंक्ड है।',
     appliesTo: 'both',
     mandatory: true,
   },
@@ -407,6 +432,7 @@ export const COMPLIANCE_CHECKLIST: ChecklistItem[] = [
     title: 'Physical original licence & pharmacist certificate framed',
     titleHi: 'मूल ड्रग लाइसेंस व फार्मासिस्ट प्रमाणपत्र फ्रेम में लगा हो',
     detail: 'Keep the physical drug licence and pharmacist registration framed inside the premises alongside the QR poster.',
+    detailHi: 'QR पोस्टर के साथ मूल ड्रग लाइसेंस और फार्मासिस्ट प्रमाणपत्र दुकान में फ्रेम कर लगाएं।',
     appliesTo: 'both',
     mandatory: true,
   },

@@ -1,8 +1,18 @@
 -- UP PharmaComply Neon Postgres Schema (UP FSDA Circular No. FSDA/OC/2026-27/3208)
 
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  full_name TEXT NOT NULL,
+  plan TEXT NOT NULL DEFAULT 'hospital' CHECK (plan IN ('retail', 'hospital', 'chain')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS pharmacies (
   id TEXT PRIMARY KEY,
   slug TEXT UNIQUE NOT NULL,
+  owner_id TEXT REFERENCES users(id) ON DELETE SET NULL,
   pharmacy_type TEXT NOT NULL CHECK (pharmacy_type IN ('retail', 'hospital')),
   store_name TEXT NOT NULL,
   licence_holder_name TEXT NOT NULL,
@@ -21,6 +31,8 @@ CREATE TABLE IF NOT EXISTS pharmacies (
   opening_hours TEXT NOT NULL DEFAULT '08:00 AM - 10:00 PM',
   last_stock_update_iso TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   checked_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  plan TEXT NOT NULL DEFAULT 'hospital',
+  custom_subdomain TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -57,3 +69,15 @@ CREATE TABLE IF NOT EXISTS inspection_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_inspection_logs_pharmacy_id ON inspection_logs(pharmacy_id);
+
+CREATE TABLE IF NOT EXISTS compliance_alerts (
+  id TEXT PRIMARY KEY,
+  pharmacy_id TEXT NOT NULL REFERENCES pharmacies(id) ON DELETE CASCADE,
+  alert_type TEXT NOT NULL CHECK (alert_type IN ('stock_overdue', 'expiry_30d', 'expired')),
+  severity TEXT NOT NULL CHECK (severity IN ('warning', 'critical')),
+  message TEXT NOT NULL,
+  resolved BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_compliance_alerts_pharmacy_id ON compliance_alerts(pharmacy_id);

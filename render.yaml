@@ -11,7 +11,23 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      - key: AUTH_SECRET
+        generateValue: true
       - key: CORS_ORIGIN
         sync: false
       - key: NODE_ENV
         value: production
+
+  - type: cron
+    name: up-pharmacomply-alerts
+    runtime: node
+    schedule: "30 3 * * *"
+    region: singapore
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node alert-job.js
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ALERT_WEBHOOK_URL
+        sync: false

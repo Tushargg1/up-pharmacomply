@@ -1,18 +1,58 @@
-import type { InspectionLog, MedicineItem, PharmacyProfile } from '@/data/upLawData'
+import type {
+  ComplianceAlert,
+  InspectionLog,
+  MedicineItem,
+  PharmacyProfile,
+} from '@/data/upLawData'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+const TOKEN_KEY = 'up_pharmacomply_auth_token_v1'
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export interface AuthUser {
+  id: string
+  email: string
+  fullName: string
+  plan: 'retail' | 'hospital' | 'chain'
+}
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setStoredToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit, skipAuth = false): Promise<T> {
+  const token = skipAuth ? null : getStoredToken()
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {}),
     },
   })
   if (!res.ok) {
-    const errText = await res.text().catch(() => res.statusText)
-    throw new Error(errText || `HTTP ${res.status}`)
+    let msg = res.statusText
+    try {
+      const data = await res.json()
+      msg = data.error || msg
+    } catch {
+      msg = await res.text().catch(() => msg)
+    }
+    const err = new Error(msg || `HTTP ${res.status}`) as Error & { status?: number }
+    err.status = res.status
+    throw err
   }
   return res.json() as Promise<T>
 }
@@ -29,11 +69,38 @@ export interface PharmacyBundle {
 }
 
 export const api = {
-  health: () => apiFetch<{ ok: boolean; db: string; pharmacies: number }>('/api/health'),
+  health: () =>
+    apiFetch<{ ok: boolean; db: string; auth?: boolean; pharmacies: number }>(
+      '/api/health',
+      undefined,
+      true
+    ),
+  login: (email: string, password: string) =>
+    apiFetch<{ token: string; user: AuthUser }>(
+      '/api/auth/login',
+      { method: 'POST', body: JSON.stringify({ email, password }) },
+      true
+    ),
+  register: (data: {
+    email: string
+    password: string
+    fullName: string
+    plan?: 'retail' | 'hospital' | 'chain'
+  }) =>
+    apiFetch<{ token: string; user: AuthUser }>(
+      '/api/auth/register',
+      { method: 'POST', body: JSON.stringify(data) },
+      true
+    ),
+  me: () => apiFetch<{ user: AuthUser }>('/api/auth/me'),
+  getPublicBySlug: (slug: string) =>
+    apiFetch<{ profile: PharmacyProfile; medicines: MedicineItem[] }>(
+      `/api/public/${slug}`,
+      undefined,
+      true
+    ),
   listPharmacies: () => apiFetch<PharmacySummary[]>('/api/pharmacies'),
   getPharmacy: (id: string) => apiFetch<PharmacyBundle>(`/api/pharmacies/${id}`),
-  getPublicBySlug: (slug: string) =>
-    apiFetch<{ profile: PharmacyProfile; medicines: MedicineItem[] }>(`/api/public/${slug}`),
   createPharmacy: (data: Partial<PharmacyProfile>) =>
     apiFetch<PharmacyProfile>('/api/pharmacies', {
       method: 'POST',
@@ -78,4 +145,5 @@ export const api = {
     apiFetch<{ deleted: boolean }>(`/api/pharmacies/${pharmacyId}/inspections/${logId}`, {
       method: 'DELETE',
     }),
+  getAlerts: () => apiFetch<ComplianceAlert[]>('/api/alerts'),
 }

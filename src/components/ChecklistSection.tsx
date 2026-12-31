@@ -182,7 +182,9 @@ export function ChecklistSection({
                 >
                   {lang === 'hi' ? item.titleHi : item.title}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.detail}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {lang === 'hi' && item.detailHi ? item.detailHi : item.detail}
+                </p>
               </div>
             </button>
           )
