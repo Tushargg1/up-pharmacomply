@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import * as XLSX from 'xlsx'
-import { Check, Download, FileSpreadsheet, UploadCloud, X } from 'lucide-react'
+import { BookOpen, Check, Download, FileSpreadsheet, UploadCloud, X } from 'lucide-react'
 import type { MedicineItem } from '@/data/upLawData'
 
 interface CsvExcelImporterProps {
@@ -49,6 +49,60 @@ const SYNONYMS: Record<FieldKey, string[]> = {
   category: ['category', 'group', 'type', 'class'],
 }
 
+const EXPORT_GUIDES = {
+  marg: {
+    name: 'Marg ERP',
+    titleHi: 'Marg से Excel कैसे निकालें',
+    path: 'Stocks → Filtered Stock → F6 / Excel Icon',
+    stepsEn: [
+      'Open Marg ERP and go to Stocks → Filtered Stock.',
+      'Enable columns: Item Name, Salt, Company, Batch, Closing Qty, P.Rate, S.Rate, MRP, Expiry.',
+      'Press Alt + P → View → click the Excel (.xlsx) export icon at the bottom.',
+      'Save the file and drag it into the box below.',
+    ],
+    stepsHi: [
+      'Marg ERP खोलें और Stocks → Filtered Stock पर जाएं।',
+      'कॉलम चुनें: Item Name, Salt, Company, Batch, Closing Qty, P.Rate, S.Rate, MRP, Expiry।',
+      'Alt + P दबाएं → View → नीचे Excel (.xlsx) एक्सपोर्ट आइकन पर क्लिक करें।',
+      'फ़ाइल सेव करें और नीचे दिए गए बॉक्स में अपलोड करें।',
+    ],
+  },
+  busy: {
+    name: 'Busy',
+    titleHi: 'Busy से Excel कैसे निकालें',
+    path: 'Display → Stock Status → Closing Stock (Alphabetical)',
+    stepsEn: [
+      'Open Busy and navigate to Display → Stock Status → Closing Stock.',
+      'Include Item Name, Batch No, Qty, Purchase Price, Sale Price, MRP & Expiry.',
+      'Click Export (Alt + E) → choose Microsoft Excel / CSV format.',
+      'Drop the exported file below — columns map automatically.',
+    ],
+    stepsHi: [
+      'Busy खोलें और Display → Stock Status → Closing Stock चुनें।',
+      'Item Name, Batch No, Qty, Purchase Price, Sale Price, MRP व Expiry शामिल करें।',
+      'Export (Alt + E) दबाएं → Microsoft Excel या CSV प्रारूप चुनें।',
+      'एक्सपोर्ट की गई फ़ाइल नीचे अपलोड करें।',
+    ],
+  },
+  vyapar: {
+    name: 'Vyapar',
+    titleHi: 'Vyapar से Excel कैसे निकालें',
+    path: 'Reports → Item Reports → Stock Summary Report',
+    stepsEn: [
+      'Open Vyapar App → Reports → Item Reports → Stock Summary.',
+      'Tap the Excel (XLS) icon in the top-right corner.',
+      'Save/share the .xlsx file to your computer or phone.',
+      'Upload below to refresh your weekly compliance timestamp.',
+    ],
+    stepsHi: [
+      'Vyapar ऐप खोलें → Reports → Item Reports → Stock Summary पर जाएं।',
+      'ऊपर दाईं ओर Excel (XLS) आइकन पर क्लिक करें।',
+      'फ़ाइल को कंप्यूटर या मोबाइल में सेव करें।',
+      'नीचे अपलोड करें और साप्ताहिक अपडेट पूरा करें।',
+    ],
+  },
+} as const
+
 function autoMapHeaders(headers: string[]): Record<FieldKey, string> {
   const result = {} as Record<FieldKey, string>
   const norm = headers.map((h) => ({ raw: h, clean: h.toLowerCase().replace(/[^a-z0-9]/g, ' ').trim() }))
@@ -75,6 +129,9 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
   const [mode, setMode] = useState<'replace' | 'merge'>('replace')
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
+  const [showGuide, setShowGuide] = useState(true)
+  const [guideTab, setGuideTab] = useState<'marg' | 'busy' | 'vyapar'>('marg')
+  const [guideHindi, setGuideHindi] = useState(false)
 
   const parseFile = async (file: File) => {
     setError('')
@@ -156,9 +213,11 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
     }
   }
 
+  const activeGuide = EXPORT_GUIDES[guideTab]
+
   return (
     <div className="mb-6 rounded-2xl border border-teal-300 bg-white p-5 shadow-lg">
-      <div className="mb-4 flex items-start justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
             <FileSpreadsheet className="h-5 w-5 text-teal-600" />
@@ -172,6 +231,14 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowGuide((s) => !s)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-teal-900 hover:bg-teal-100"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {showGuide ? 'Hide Guide' : 'Export Guide'}
+          </button>
           <button
             type="button"
             onClick={downloadSample}
@@ -190,6 +257,55 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
           </button>
         </div>
       </div>
+
+      {/* Built-in Marg / Busy / Vyapar Step-by-Step Guide (English / हिंदी) */}
+      {showGuide ? (
+        <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['marg', 'busy', 'vyapar'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setGuideTab(tab)}
+                  className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors ${
+                    guideTab === tab
+                      ? 'bg-teal-700 text-white'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-teal-50'
+                  }`}
+                >
+                  {EXPORT_GUIDES[tab].name}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setGuideHindi((h) => !h)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-teal-50"
+            >
+              {guideHindi ? 'Read in English' : 'हिंदी में पढ़ें'}
+            </button>
+          </div>
+          <div className="mt-3">
+            <p className="text-xs font-bold text-slate-900">
+              {guideHindi ? activeGuide.titleHi : `How to export from ${activeGuide.name}`}
+              <span className="ml-2 font-mono text-[11px] font-medium text-teal-700">
+                {activeGuide.path}
+              </span>
+            </p>
+            <ol className="mt-2 grid gap-1.5 text-xs text-slate-700 sm:grid-cols-2">
+              {(guideHindi ? activeGuide.stepsHi : activeGuide.stepsEn).map((step, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-700 font-mono text-[10px] font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      ) : null}
 
       {/* Dropzone */}
       <div

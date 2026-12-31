@@ -1,30 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   BadgeCheck,
   Clock,
+  ExternalLink,
+  FileCheck2,
   Languages,
   MapPin,
   MessageCircle,
+  MessageSquarePlus,
+  Navigation,
   Phone,
   Search,
+  Send,
   ShieldCheck,
 } from 'lucide-react'
 import {
   SAMPLE_BRANCHES,
   SAMPLE_MEDICINES,
   type MedicineItem,
+  type PharmacyDocument,
   type PharmacyProfile,
 } from '@/data/upLawData'
-import { api } from '@/lib/api'
+import { api, API_BASE } from '@/lib/api'
 import { COPY, type Lang } from '@/lib/i18n'
 
 interface PublicStandalonePageProps {
   slug: string
 }
 
+const DOC_LABELS: Record<PharmacyDocument['docType'], string> = {
+  form20: 'Form 20 / 20B Licence',
+  form21: 'Form 21 / 21B Licence',
+  uppc_cert: 'UPPC Registration Certificate',
+  pharmacist_photo: 'Pharmacist ID Photo',
+}
+
 /**
  * Dedicated zero-login standalone consumer verification page at /p/:slug
- * Meets UP FSDA Circular No. FSDA/OC/2026-27/3208 with ZERO admin controls.
+ * Meets UP FSDA Circular No. FSDA/OC/2026-27/3208 with:
+ * - Call Pharmacy, WhatsApp Inquiry & Google Maps Directions bar
+ * - Viewable Verified Licence PDFs / UPPC Certificate
+ * - Grievance / Customer Inquiry Form
  */
 export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
   const [lang, setLang] = useState<Lang>('en')
@@ -32,8 +48,18 @@ export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
   const [loading, setLoading] = useState(true)
   const [profile, setProfile] = useState<PharmacyProfile | null>(null)
   const [medicines, setMedicines] = useState<MedicineItem[]>([])
+  const [documents, setDocuments] = useState<PharmacyDocument[]>([])
   const [search, setSearch] = useState('')
   const [isFallback, setIsFallback] = useState(false)
+
+  // Grievance / Customer Inquiry form
+  const [grvOpen, setGrvOpen] = useState(false)
+  const [grvName, setGrvName] = useState('')
+  const [grvPhone, setGrvPhone] = useState('')
+  const [grvSubject, setGrvSubject] = useState('Medicine Availability')
+  const [grvMessage, setGrvMessage] = useState('')
+  const [grvSent, setGrvSent] = useState(false)
+  const [grvBusy, setGrvBusy] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -44,6 +70,7 @@ export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
         if (!cancelled) {
           setProfile(res.profile)
           setMedicines(res.medicines)
+          setDocuments(res.documents || [])
           setIsFallback(false)
         }
       } catch {
@@ -53,6 +80,7 @@ export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
             SAMPLE_BRANCHES[0]
           setProfile(fallback)
           setMedicines(SAMPLE_MEDICINES)
+          setDocuments([])
           setIsFallback(true)
         }
       } finally {
@@ -89,39 +117,54 @@ export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
     )
   })
 
-  const pageUrl = typeof window !== 'undefined' ? window.location.href : ''
-  const waUrl = `https://wa.me/?text=${encodeURIComponent(
-    `${profile.storeName} — Verified UP FSDA Circular 3208 Page:\n${pageUrl}`
+  const digitsPhone = (profile.phone || '').replace(/[^\d]/g, '')
+  const waPhone = digitsPhone.length === 10 ? `91${digitsPhone}` : digitsPhone
+  const waInquiryUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(
+    `Hello ${profile.storeName}, I saw your verified page and wanted to check medicine availability.`
   )}`
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${profile.storeName} ${profile.address} ${profile.district} Uttar Pradesh`
+  )}`
+
+  const handleGrievanceSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!grvName.trim() || !grvMessage.trim()) return
+    setGrvBusy(true)
+    try {
+      await api.submitGrievance(profile.publicSlug, {
+        customerName: grvName.trim(),
+        customerPhone: grvPhone.trim(),
+        subject: grvSubject,
+        message: grvMessage.trim(),
+      })
+    } catch {
+      // Allow graceful confirmation in offline preview
+    } finally {
+      setGrvBusy(false)
+      setGrvSent(true)
+      setGrvName('')
+      setGrvPhone('')
+      setGrvMessage('')
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 pb-14">
       <header className="bg-gradient-to-br from-[#041f24] via-teal-950 to-slate-950 px-4 py-7 text-white sm:px-6">
         <div className="mx-auto max-w-4xl">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
               <ShieldCheck className="h-3.5 w-3.5" />
               {t.publicVerifiedBadge}
             </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
-                className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
-              >
-                <Languages className="h-3.5 w-3.5" />
-                {lang === 'en' ? 'हिंदी' : 'EN'}
-              </button>
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
-              >
-                <MessageCircle className="h-3.5 w-3.5" />
-                Share
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
+              className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              {lang === 'en' ? 'हिंदी' : 'EN'}
+            </button>
           </div>
 
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -131,6 +174,35 @@ export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
             {profile.licenceHolderName} · {profile.district}, Uttar Pradesh
             {isFallback ? ' · (Offline Sample Preview)' : ''}
           </p>
+
+          {/* Customer Action Bar: Call · WhatsApp · Directions */}
+          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap">
+            <a
+              href={`tel:${profile.phone}`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-sm hover:bg-teal-50"
+            >
+              <Phone className="h-4 w-4 text-teal-700" />
+              {lang === 'hi' ? 'कॉल करें' : 'Call Pharmacy'}
+            </a>
+            <a
+              href={waInquiryUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {lang === 'hi' ? 'व्हाट्सऐप' : 'WhatsApp Inquiry'}
+            </a>
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-white/20"
+            >
+              <Navigation className="h-4 w-4 text-teal-300" />
+              {lang === 'hi' ? 'रास्ता देखें' : 'Get Directions'}
+            </a>
+          </div>
         </div>
       </header>
 
@@ -196,6 +268,33 @@ export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
           </div>
         </div>
 
+        {/* Verified Documents for Drug Inspector Review */}
+        {documents.length > 0 ? (
+          <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-md">
+            <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <FileCheck2 className="h-4 w-4 text-emerald-600" />
+              {lang === 'hi'
+                ? 'सत्यापित लाइसेंस व प्रमाणपत्र (निरीक्षण हेतु)'
+                : 'Verified Uploaded Certificates (For Drug Inspector Review)'}
+            </h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {documents.map((d) => (
+                <a
+                  key={d.id}
+                  href={`${API_BASE}${d.viewUrl}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                >
+                  {DOC_LABELS[d.docType] || d.fileName}
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Medicine Stock Table */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-md">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -291,13 +390,92 @@ export function PublicStandalonePage({ slug }: PublicStandalonePageProps) {
           </div>
         </div>
 
+        {/* Grievance / Customer Inquiry Form */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-md">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                <MessageSquarePlus className="h-4 w-4 text-teal-600" />
+                {lang === 'hi'
+                  ? 'ग्राहक पूछताछ या मूल्य शिकायत दर्ज करें'
+                  : 'Customer Inquiry or Pricing Grievance'}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {lang === 'hi'
+                  ? 'दवा की उपलब्धता, जेनेरिक विकल्प या बिल संबंधी शिकायत सीधे फार्मेसी को भेजें।'
+                  : 'Message this pharmacy directly regarding medicine availability, generics, or billing.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setGrvOpen((o) => !o)
+                setGrvSent(false)
+              }}
+              className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+            >
+              {grvOpen ? 'Hide Form' : lang === 'hi' ? 'संदेश भेजें' : 'Submit Inquiry'}
+            </button>
+          </div>
+
+          {grvSent ? (
+            <p className="mt-3 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+              {lang === 'hi'
+                ? 'आपका संदेश सफलतापूर्वक दर्ज कर लिया गया है।'
+                : 'Thank you — your message has been logged for the pharmacy.'}
+            </p>
+          ) : null}
+
+          {grvOpen ? (
+            <form onSubmit={(e) => void handleGrievanceSubmit(e)} className="mt-4 grid gap-3 sm:grid-cols-3">
+              <input
+                required
+                placeholder={lang === 'hi' ? 'आपका नाम *' : 'Your Name *'}
+                value={grvName}
+                onChange={(e) => setGrvName(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-teal-600 focus:bg-white"
+              />
+              <input
+                placeholder={lang === 'hi' ? 'मोबाइल नंबर' : 'Phone Number'}
+                value={grvPhone}
+                onChange={(e) => setGrvPhone(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-teal-600 focus:bg-white"
+              />
+              <select
+                value={grvSubject}
+                onChange={(e) => setGrvSubject(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-teal-600 focus:bg-white"
+              >
+                <option value="Medicine Availability">Medicine Availability</option>
+                <option value="Generic Alternative">Generic Alternative</option>
+                <option value="PTR/PTC Pricing Query">PTR/PTC Pricing Query</option>
+                <option value="Complaint / Grievance">Complaint / Grievance</option>
+              </select>
+              <textarea
+                required
+                rows={2}
+                placeholder={lang === 'hi' ? 'अपना संदेश लिखें *' : 'Write your inquiry or grievance *'}
+                value={grvMessage}
+                onChange={(e) => setGrvMessage(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-teal-600 focus:bg-white sm:col-span-3"
+              />
+              <button
+                type="submit"
+                disabled={grvBusy}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800 sm:w-fit"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {grvBusy ? 'Sending...' : lang === 'hi' ? 'संदेश भेजें' : 'Send Message'}
+              </button>
+            </form>
+          ) : null}
+        </div>
+
         <p className="text-center text-[11px] text-slate-500">
-          Public compliance record served with zero login under UP FSDA Circular
-          FSDA/OC/2026-27/3208. Powered by{' '}
+          Verified zero-login disclosure under UP FSDA Circular FSDA/OC/2026-27/3208 ·{' '}
           <a href="/" className="font-semibold text-teal-700 underline">
-            UP PharmaComply
+            Get this page for your store on UP PharmaComply
           </a>
-          .
         </p>
       </main>
     </div>

@@ -1,11 +1,13 @@
 import type {
   ComplianceAlert,
+  GrievanceItem,
   InspectionLog,
   MedicineItem,
+  PharmacyDocument,
   PharmacyProfile,
 } from '@/data/upLawData'
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 const TOKEN_KEY = 'up_pharmacomply_auth_token_v1'
 
 export interface AuthUser {
@@ -13,6 +15,7 @@ export interface AuthUser {
   email: string
   fullName: string
   plan: 'retail' | 'hospital' | 'chain'
+  role?: 'owner' | 'superadmin'
 }
 
 export function getStoredToken(): string | null {
@@ -66,11 +69,45 @@ export interface PharmacyBundle {
   profile: PharmacyProfile
   medicines: MedicineItem[]
   inspectionLogs: InspectionLog[]
+  documents?: PharmacyDocument[]
+  grievances?: GrievanceItem[]
+}
+
+export interface AdminStoreRow extends PharmacyProfile {
+  ownerEmail: string
+  ownerName: string
+  medicineCount: number
+  docCount: number
+  openGrievances: number
+  daysSinceUpdate: number
+  isOverdue: boolean
+}
+
+export interface AdminOverview {
+  stats: {
+    totalStores: number
+    activeCount: number
+    trialCount: number
+    pastDueCount: number
+    overdueCount: number
+    mrrInr: number
+    districts: number
+  }
+  stores: AdminStoreRow[]
+  recentReminders: {
+    id: string
+    storeName: string
+    provider: string
+    recipientPhone: string
+    deliveryStatus: string
+    message: string
+    sentAt: string
+  }[]
 }
 
 export const api = {
   health: () =>
-    apiFetch<{ ok: boolean; db: string; auth?: boolean; pharmacies: number }>(
+    apiFetch<{ ok: boolean; db: string; auth?: boolean; v2?: boolean; pharmacies: number }>(
       '/api/health',
       undefined,
       true
@@ -94,9 +131,23 @@ export const api = {
     ),
   me: () => apiFetch<{ user: AuthUser }>('/api/auth/me'),
   getPublicBySlug: (slug: string) =>
-    apiFetch<{ profile: PharmacyProfile; medicines: MedicineItem[] }>(
-      `/api/public/${slug}`,
-      undefined,
+    apiFetch<{
+      profile: PharmacyProfile
+      medicines: MedicineItem[]
+      documents?: PharmacyDocument[]
+    }>(`/api/public/${slug}`, undefined, true),
+  submitGrievance: (
+    slug: string,
+    payload: {
+      customerName: string
+      customerPhone: string
+      subject: string
+      message: string
+    }
+  ) =>
+    apiFetch<GrievanceItem>(
+      `/api/public/${slug}/grievance`,
+      { method: 'POST', body: JSON.stringify(payload) },
       true
     ),
   listPharmacies: () => apiFetch<PharmacySummary[]>('/api/pharmacies'),
@@ -113,6 +164,23 @@ export const api = {
     }),
   deletePharmacy: (id: string) =>
     apiFetch<{ deleted: boolean }>(`/api/pharmacies/${id}`, { method: 'DELETE' }),
+  uploadDocument: (
+    pharmacyId: string,
+    payload: { docType: PharmacyDocument['docType']; fileName: string; mimeType: string; dataUrl: string }
+  ) =>
+    apiFetch<PharmacyDocument>(`/api/pharmacies/${pharmacyId}/documents`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteDocument: (pharmacyId: string, docId: string) =>
+    apiFetch<{ deleted: boolean }>(`/api/pharmacies/${pharmacyId}/documents/${docId}`, {
+      method: 'DELETE',
+    }),
+  updateGrievance: (pharmacyId: string, gid: string, status: 'open' | 'resolved') =>
+    apiFetch<GrievanceItem>(`/api/pharmacies/${pharmacyId}/grievances/${gid}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
   addMedicine: (pharmacyId: string, item: Partial<MedicineItem>) =>
     apiFetch<MedicineItem>(`/api/pharmacies/${pharmacyId}/medicines`, {
       method: 'POST',
@@ -146,4 +214,18 @@ export const api = {
       method: 'DELETE',
     }),
   getAlerts: () => apiFetch<ComplianceAlert[]>('/api/alerts'),
+  sendWhatsAppReminder: (pharmacyId: string, message?: string) =>
+    apiFetch<{ provider: string; deliveryStatus: string; waMeUrl: string }>(
+      '/api/alerts/send-whatsapp',
+      { method: 'POST', body: JSON.stringify({ pharmacyId, message }) }
+    ),
+  adminOverview: () => apiFetch<AdminOverview>('/api/admin/overview'),
+  adminUpdateStore: (
+    pharmacyId: string,
+    payload: { subscriptionStatus?: 'trial' | 'active' | 'past_due'; plan?: 'retail' | 'hospital' | 'chain' }
+  ) =>
+    apiFetch<PharmacyProfile>(`/api/admin/pharmacies/${pharmacyId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 }

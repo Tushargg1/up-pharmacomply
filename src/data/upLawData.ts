@@ -23,6 +23,30 @@ export interface PharmacyProfile {
   checkedIds?: string[]
   plan?: 'retail' | 'hospital' | 'chain'
   customSubdomain?: string
+  subscriptionStatus?: 'trial' | 'active' | 'past_due'
+  trialEndsAt?: string | null
+}
+
+export interface PharmacyDocument {
+  id: string
+  pharmacyId?: string
+  docType: 'form20' | 'form21' | 'uppc_cert' | 'pharmacist_photo'
+  fileName: string
+  mimeType: string
+  verified: boolean
+  uploadedAt: string
+  viewUrl?: string
+}
+
+export interface GrievanceItem {
+  id: string
+  pharmacyId?: string
+  customerName: string
+  customerPhone: string
+  subject: string
+  message: string
+  status: 'open' | 'resolved'
+  createdAt: string
 }
 
 export interface ComplianceAlert {

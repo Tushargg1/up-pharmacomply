@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import pg from 'pg'
+import { dispatchWhatsAppMessage } from './whatsapp.js'
 
 const { Pool } = pg
 
@@ -13,29 +14,14 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
 })
 
-async function sendWebhookAlert(payload) {
-  const webhook = process.env.ALERT_WEBHOOK_URL
-  if (!webhook) return
-  try {
-    await fetch(webhook, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-  } catch (err) {
-    console.error('Webhook dispatch failed:', err.message)
-  }
-}
-
 async function run() {
   const client = await pool.connect()
   try {
     const generated = []
-    // Clear unresolved auto-generated alerts before recomputing fresh state
     await client.query('DELETE FROM compliance_alerts WHERE resolved = FALSE')
 
     const branches = await client.query(
-      'SELECT id, store_name, district, last_stock_update_iso FROM pharmacies'
+      'SELECT id, slug, store_name, district, phone, last_stock_update_iso FROM pharmacies'
     )
     for (const b of branches.rows) {
       const daysOld = Math.max(
@@ -44,14 +30,32 @@ async function run() {
       )
       if (daysOld >= 6) {
         const msg = `${b.store_name} (${b.district}): weekly stock not updated for ${daysOld} days (FSDA 7-day rule).`
-        const alertId = `alert-stock-${b.id}`
         await client.query(
           `INSERT INTO compliance_alerts (id, pharmacy_id, alert_type, severity, message, resolved)
            VALUES ($1,$2,'stock_overdue',$3,$4,FALSE)
            ON CONFLICT (id) DO UPDATE SET message = EXCLUDED.message, severity = EXCLUDED.severity, resolved = FALSE, created_at = NOW()`,
-          [alertId, b.id, daysOld >= 7 ? 'critical' : 'warning', msg]
+          [`alert-stock-${b.id}`, b.id, daysOld >= 7 ? 'critical' : 'warning', msg]
         )
-        generated.push({ branch: b.store_name, type: 'stock_overdue', message: msg })
+
+        const waMsg = `UP PharmaComply Reminder: Stock for *${b.store_name}* (${b.district}) hasn't been updated for ${daysOld} day(s). Please upload your Marg/Busy/Vyapar Excel today to stay UP FSDA Circular 3208 compliant.`
+        const dispatch = await dispatchWhatsAppMessage({
+          phone: b.phone,
+          message: waMsg,
+          storeName: b.store_name,
+        })
+        await client.query(
+          `INSERT INTO reminder_logs (id, pharmacy_id, channel, provider, recipient_phone, message, delivery_status)
+           VALUES ($1,$2,'whatsapp',$3,$4,$5,$6)`,
+          [
+            `rem-${Date.now()}-${b.id}`,
+            b.id,
+            dispatch.provider,
+            b.phone || '',
+            waMsg,
+            dispatch.deliveryStatus,
+          ]
+        )
+        generated.push({ branch: b.store_name, type: 'stock_overdue', message: msg, provider: dispatch.provider })
       }
     }
 
@@ -87,15 +91,7 @@ async function run() {
       }
     }
 
-    if (generated.length > 0) {
-      await sendWebhookAlert({
-        source: 'up-pharmacomply-cron',
-        ranAt: new Date().toISOString(),
-        alertCount: generated.length,
-        alerts: generated,
-      })
-    }
-    console.log(`Compliance alert check complete: ${generated.length} active alert(s).`)
+    console.log(`Compliance & WhatsApp alert check complete: ${generated.length} active alert(s).`)
   } finally {
     client.release()
     await pool.end()

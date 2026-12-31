@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import express from 'express'
 import cors from 'cors'
 import pg from 'pg'
+import { dispatchWhatsAppMessage } from './whatsapp.js'
 
 const { Pool } = pg
 const app = express()
@@ -33,7 +34,7 @@ app.use(
     credentials: true,
   })
 )
-app.use(express.json({ limit: '5mb' }))
+app.use(express.json({ limit: '8mb' }))
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex')
@@ -57,6 +58,7 @@ function signToken(user) {
       email: user.email,
       fullName: user.full_name || user.fullName,
       plan: user.plan || 'hospital',
+      role: user.role || 'owner',
       exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
     })
   ).toString('base64url')
@@ -92,6 +94,16 @@ function requireAuth(req, res, next) {
   next()
 }
 
+function requireSuperAdmin(req, res, next) {
+  const user = extractAuth(req)
+  if (!user) return res.status(401).json({ error: 'Authentication required.' })
+  if (user.role !== 'superadmin') {
+    return res.status(403).json({ error: 'Super-admin access required.' })
+  }
+  req.user = user
+  next()
+}
+
 const mapPharmacy = (row) => ({
   id: row.id,
   publicSlug: row.slug,
@@ -115,6 +127,8 @@ const mapPharmacy = (row) => ({
   checkedIds: Array.isArray(row.checked_ids) ? row.checked_ids : [],
   plan: row.plan || 'hospital',
   customSubdomain: row.custom_subdomain || '',
+  subscriptionStatus: row.subscription_status || 'trial',
+  trialEndsAt: row.trial_ends_at ? new Date(row.trial_ends_at).toISOString() : null,
   ownerId: row.owner_id || null,
 })
 
@@ -146,6 +160,28 @@ const mapLog = (row) => ({
   createdAt: new Date(row.created_at).toISOString(),
 })
 
+const mapDoc = (row, includeDataUrl = false) => ({
+  id: row.id,
+  pharmacyId: row.pharmacy_id,
+  docType: row.doc_type,
+  fileName: row.file_name,
+  mimeType: row.mime_type,
+  verified: Boolean(row.verified),
+  uploadedAt: new Date(row.uploaded_at).toISOString(),
+  ...(includeDataUrl ? { dataUrl: row.data_url } : {}),
+})
+
+const mapGrievance = (row) => ({
+  id: row.id,
+  pharmacyId: row.pharmacy_id,
+  customerName: row.customer_name,
+  customerPhone: row.customer_phone,
+  subject: row.subject,
+  message: row.message,
+  status: row.status,
+  createdAt: new Date(row.created_at).toISOString(),
+})
+
 function slugify(str) {
   return String(str || 'up-pharmacy')
     .toLowerCase()
@@ -161,17 +197,22 @@ function computeStatus(qty) {
   return 'In Stock'
 }
 
-// Health check
+const PLAN_MONTHLY_INR = {
+  retail: 299,
+  hospital: 599,
+  chain: 999,
+}
+
 app.get('/api/health', async (_req, res) => {
   try {
     const r = await pool.query('SELECT NOW() AS now, COUNT(*)::int AS pharmacies FROM pharmacies')
-    res.json({ ok: true, db: 'neon-postgres', auth: true, now: r.rows[0].now, pharmacies: r.rows[0].pharmacies })
+    res.json({ ok: true, db: 'neon-postgres', auth: true, v2: true, now: r.rows[0].now, pharmacies: r.rows[0].pharmacies })
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message })
   }
 })
 
-// --- AUTH ROUTES ---
+// --- AUTH ---
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, password, fullName, plan } = req.body || {}
@@ -187,14 +228,14 @@ app.post('/api/auth/register', async (req, res) => {
     const safePlan = ['retail', 'hospital', 'chain'].includes(plan) ? plan : 'hospital'
     const pwHash = hashPassword(password)
     const { rows } = await pool.query(
-      'INSERT INTO users (id, email, password_hash, full_name, plan) VALUES ($1,$2,$3,$4,$5) RETURNING id, email, full_name, plan',
+      "INSERT INTO users (id, email, password_hash, full_name, plan, role) VALUES ($1,$2,$3,$4,$5,'owner') RETURNING id, email, full_name, plan, role",
       [userId, cleanEmail, pwHash, String(fullName || 'Pharmacy Owner').trim(), safePlan]
     )
     const user = rows[0]
     const token = signToken(user)
     res.status(201).json({
       token,
-      user: { id: user.id, email: user.email, fullName: user.full_name, plan: user.plan },
+      user: { id: user.id, email: user.email, fullName: user.full_name, plan: user.plan, role: user.role },
     })
   } catch (err) {
     res.status(500).json({ error: err.message })
@@ -213,7 +254,7 @@ app.post('/api/auth/login', async (req, res) => {
     const token = signToken(user)
     res.json({
       token,
-      user: { id: user.id, email: user.email, fullName: user.full_name, plan: user.plan },
+      user: { id: user.id, email: user.email, fullName: user.full_name, plan: user.plan, role: user.role || 'owner' },
     })
   } catch (err) {
     res.status(500).json({ error: err.message })
@@ -222,16 +263,19 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT id, email, full_name, plan FROM users WHERE id = $1', [req.user.sub])
+    const { rows } = await pool.query(
+      'SELECT id, email, full_name, plan, role FROM users WHERE id = $1',
+      [req.user.sub]
+    )
     if (rows.length === 0) return res.status(401).json({ error: 'User not found' })
     const u = rows[0]
-    res.json({ user: { id: u.id, email: u.email, fullName: u.full_name, plan: u.plan } })
+    res.json({ user: { id: u.id, email: u.email, fullName: u.full_name, plan: u.plan, role: u.role || 'owner' } })
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
 })
 
-// --- ZERO-LOGIN PUBLIC DISCLOSURE ENDPOINT (UP FSDA Circular 3208) ---
+// --- ZERO-LOGIN PUBLIC ROUTES (/p/:slug) ---
 app.get('/api/public/:slug', async (req, res) => {
   try {
     const { slug } = req.params
@@ -241,20 +285,83 @@ app.get('/api/public/:slug', async (req, res) => {
     )
     if (pRes.rows.length === 0) return res.status(404).json({ error: 'Public pharmacy page not found' })
     const pharmacy = mapPharmacy(pRes.rows[0])
-    const mRes = await pool.query(
-      'SELECT * FROM medicines WHERE pharmacy_id = $1 ORDER BY brand_name ASC',
-      [pharmacy.id]
-    )
+    const [mRes, dRes] = await Promise.all([
+      pool.query('SELECT * FROM medicines WHERE pharmacy_id = $1 ORDER BY brand_name ASC', [pharmacy.id]),
+      pool.query(
+        'SELECT id, pharmacy_id, doc_type, file_name, mime_type, verified, uploaded_at FROM pharmacy_documents WHERE pharmacy_id = $1 ORDER BY uploaded_at DESC',
+        [pharmacy.id]
+      ),
+    ])
     res.json({
       profile: pharmacy,
       medicines: mRes.rows.map(mapMedicine),
+      documents: dRes.rows.map((d) => ({
+        ...mapDoc(d, false),
+        viewUrl: `/api/public/${pharmacy.publicSlug}/documents/${d.id}`,
+      })),
     })
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
 })
 
-// --- PROTECTED ADMIN ROUTES (Owner-scoped) ---
+// Stream uploaded document (PDF / Image) publicly for Drug Inspector verification
+app.get('/api/public/:slug/documents/:docId', async (req, res) => {
+  try {
+    const { slug, docId } = req.params
+    const { rows } = await pool.query(
+      `SELECT d.file_name, d.mime_type, d.data_url
+       FROM pharmacy_documents d
+       JOIN pharmacies p ON p.id = d.pharmacy_id
+       WHERE d.id = $1 AND (p.slug = $2 OR p.custom_subdomain = $2)
+       LIMIT 1`,
+      [docId, slug]
+    )
+    if (rows.length === 0) return res.status(404).send('Document not found')
+    const { file_name, mime_type, data_url } = rows[0]
+    const base64Part = String(data_url || '').split(',')[1] || ''
+    const buffer = Buffer.from(base64Part, 'base64')
+    res.setHeader('Content-Type', mime_type || 'application/octet-stream')
+    res.setHeader('Content-Disposition', `inline; filename="${file_name.replace(/"/g, '')}"`)
+    res.send(buffer)
+  } catch (err) {
+    res.status(500).send(err.message)
+  }
+})
+
+// Public customer inquiry / grievance submission (zero login)
+app.post('/api/public/:slug/grievance', async (req, res) => {
+  try {
+    const { slug } = req.params
+    const { customerName, customerPhone, subject, message } = req.body || {}
+    if (!customerName || !message) {
+      return res.status(400).json({ error: 'Name and message are required.' })
+    }
+    const pRes = await pool.query(
+      'SELECT id FROM pharmacies WHERE slug = $1 OR custom_subdomain = $1 LIMIT 1',
+      [slug]
+    )
+    if (pRes.rows.length === 0) return res.status(404).json({ error: 'Pharmacy not found' })
+    const gid = `grv-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`
+    const { rows } = await pool.query(
+      `INSERT INTO grievances (id, pharmacy_id, customer_name, customer_phone, subject, message, status)
+       VALUES ($1,$2,$3,$4,$5,$6,'open') RETURNING *`,
+      [
+        gid,
+        pRes.rows[0].id,
+        String(customerName).trim().slice(0, 120),
+        String(customerPhone || '').trim().slice(0, 30),
+        String(subject || 'Medicine Inquiry').trim().slice(0, 120),
+        String(message).trim().slice(0, 1000),
+      ]
+    )
+    res.status(201).json(mapGrievance(rows[0]))
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+// --- PROTECTED PHARMACY ROUTES ---
 app.get('/api/pharmacies', requireAuth, async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -286,14 +393,25 @@ app.get('/api/pharmacies/:id', requireAuth, async (req, res) => {
       [id, req.user.sub]
     )
     if (pRes.rows.length === 0) return res.status(404).json({ error: 'Pharmacy not found' })
-    const [mRes, lRes] = await Promise.all([
+    const [mRes, lRes, dRes, gRes] = await Promise.all([
       pool.query('SELECT * FROM medicines WHERE pharmacy_id = $1 ORDER BY created_at DESC', [id]),
       pool.query('SELECT * FROM inspection_logs WHERE pharmacy_id = $1 ORDER BY inspected_on DESC, created_at DESC', [id]),
+      pool.query(
+        'SELECT id, pharmacy_id, doc_type, file_name, mime_type, verified, uploaded_at FROM pharmacy_documents WHERE pharmacy_id = $1 ORDER BY uploaded_at DESC',
+        [id]
+      ),
+      pool.query('SELECT * FROM grievances WHERE pharmacy_id = $1 ORDER BY created_at DESC', [id]),
     ])
+    const profile = mapPharmacy(pRes.rows[0])
     res.json({
-      profile: mapPharmacy(pRes.rows[0]),
+      profile,
       medicines: mRes.rows.map(mapMedicine),
       inspectionLogs: lRes.rows.map(mapLog),
+      documents: dRes.rows.map((d) => ({
+        ...mapDoc(d, false),
+        viewUrl: `/api/public/${profile.publicSlug}/documents/${d.id}`,
+      })),
+      grievances: gRes.rows.map(mapGrievance),
     })
   } catch (err) {
     res.status(500).json({ error: err.message })
@@ -311,30 +429,22 @@ app.post('/api/pharmacies', requireAuth, async (req, res) => {
         id, slug, owner_id, pharmacy_type, store_name, licence_holder_name, district, address, phone, email,
         form20_licence, form21_licence, licence_valid_till,
         pharmacist_name, pharmacist_qualification, uppc_reg_number, pharmacist_valid_till,
-        pharmacist_photo_url, opening_hours, last_stock_update_iso, checked_ids, plan, custom_subdomain
+        pharmacist_photo_url, opening_hours, last_stock_update_iso, checked_ids, plan, custom_subdomain,
+        subscription_status, trial_ends_at
       ) VALUES (
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,NOW(),$20::jsonb,$21,$22
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,NOW(),$20::jsonb,$21,$22,'trial',NOW() + INTERVAL '7 days'
       ) RETURNING *`,
       [
-        id,
-        slug,
-        req.user.sub,
+        id, slug, req.user.sub,
         b.pharmacyType === 'retail' ? 'retail' : 'hospital',
-        b.storeName || 'New UP Pharmacy Branch',
+        b.storeName || 'New UP Pharmacy',
         b.licenceHolderName || req.user.fullName || '',
         b.district || 'Lucknow',
-        b.address || '',
-        b.phone || '',
-        b.email || req.user.email || '',
-        b.form20Licence || '',
-        b.form21Licence || '',
-        b.licenceValidTill || '2029-12-31',
-        b.pharmacistName || '',
-        b.pharmacistQualification || 'B.Pharm',
-        b.uppcRegNumber || '',
-        b.pharmacistValidTill || '2028-12-31',
-        b.pharmacistPhotoUrl || '',
-        b.openingHours || '08:00 AM - 10:00 PM',
+        b.address || '', b.phone || '', b.email || req.user.email || '',
+        b.form20Licence || '', b.form21Licence || '', b.licenceValidTill || '2029-12-31',
+        b.pharmacistName || '', b.pharmacistQualification || 'B.Pharm',
+        b.uppcRegNumber || '', b.pharmacistValidTill || '2028-12-31',
+        b.pharmacistPhotoUrl || '', b.openingHours || '08:00 AM - 10:00 PM',
         JSON.stringify(Array.isArray(b.checkedIds) ? b.checkedIds : ['c1']),
         ['retail', 'hospital', 'chain'].includes(b.plan) ? b.plan : req.user.plan || 'hospital',
         slugify(b.customSubdomain || baseSlug).slice(0, 32),
@@ -376,24 +486,12 @@ app.put('/api/pharmacies/:id', requireAuth, async (req, res) => {
       WHERE id = $1 AND (owner_id = $2 OR owner_id IS NULL)
       RETURNING *`,
       [
-        id,
-        req.user.sub,
-        b.pharmacyType ?? null,
-        b.storeName ?? null,
-        b.licenceHolderName ?? null,
-        b.district ?? null,
-        b.address ?? null,
-        b.phone ?? null,
-        b.email ?? null,
-        b.form20Licence ?? null,
-        b.form21Licence ?? null,
-        b.licenceValidTill ?? null,
-        b.pharmacistName ?? null,
-        b.pharmacistQualification ?? null,
-        b.uppcRegNumber ?? null,
-        b.pharmacistValidTill ?? null,
-        b.pharmacistPhotoUrl ?? null,
-        b.openingHours ?? null,
+        id, req.user.sub,
+        b.pharmacyType ?? null, b.storeName ?? null, b.licenceHolderName ?? null,
+        b.district ?? null, b.address ?? null, b.phone ?? null, b.email ?? null,
+        b.form20Licence ?? null, b.form21Licence ?? null, b.licenceValidTill ?? null,
+        b.pharmacistName ?? null, b.pharmacistQualification ?? null, b.uppcRegNumber ?? null,
+        b.pharmacistValidTill ?? null, b.pharmacistPhotoUrl ?? null, b.openingHours ?? null,
         b.lastStockUpdateIso ?? null,
         b.checkedIds !== undefined ? JSON.stringify(b.checkedIds) : null,
         b.plan ?? null,
@@ -415,11 +513,10 @@ app.delete('/api/pharmacies/:id', requireAuth, async (req, res) => {
       [req.user.sub]
     )
     if (countRes.rows[0].cnt <= 1) {
-      return res.status(400).json({ error: 'Cannot delete the last remaining branch' })
+      return res.status(400).json({ error: 'Cannot delete the last remaining store' })
     }
     await pool.query('DELETE FROM pharmacies WHERE id = $1 AND (owner_id = $2 OR owner_id IS NULL)', [
-      id,
-      req.user.sub,
+      id, req.user.sub,
     ])
     res.json({ deleted: true, id })
   } catch (err) {
@@ -427,6 +524,101 @@ app.delete('/api/pharmacies/:id', requireAuth, async (req, res) => {
   }
 })
 
+// --- DOCUMENT VAULT ---
+app.get('/api/pharmacies/:id/documents', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params
+    const pRes = await pool.query('SELECT slug FROM pharmacies WHERE id = $1', [id])
+    const slug = pRes.rows[0]?.slug || id
+    const { rows } = await pool.query(
+      'SELECT id, pharmacy_id, doc_type, file_name, mime_type, verified, uploaded_at FROM pharmacy_documents WHERE pharmacy_id = $1 ORDER BY uploaded_at DESC',
+      [id]
+    )
+    res.json(
+      rows.map((d) => ({
+        ...mapDoc(d, false),
+        viewUrl: `/api/public/${slug}/documents/${d.id}`,
+      }))
+    )
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.post('/api/pharmacies/:id/documents', requireAuth, async (req, res) => {
+  try {
+    const { id: pharmacyId } = req.params
+    const { docType, fileName, mimeType, dataUrl } = req.body || {}
+    if (!['form20', 'form21', 'uppc_cert', 'pharmacist_photo'].includes(docType)) {
+      return res.status(400).json({ error: 'Invalid docType' })
+    }
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
+      return res.status(400).json({ error: 'Valid file data URL required' })
+    }
+    if (dataUrl.length > 4_000_000) {
+      return res.status(413).json({ error: 'File too large (max ~2.8 MB).' })
+    }
+    const docId = `doc-${pharmacyId}-${docType}`
+    const { rows } = await pool.query(
+      `INSERT INTO pharmacy_documents (id, pharmacy_id, doc_type, file_name, mime_type, data_url, verified, uploaded_at)
+       VALUES ($1,$2,$3,$4,$5,$6,TRUE,NOW())
+       ON CONFLICT (pharmacy_id, doc_type)
+       DO UPDATE SET file_name = EXCLUDED.file_name, mime_type = EXCLUDED.mime_type, data_url = EXCLUDED.data_url, uploaded_at = NOW()
+       RETURNING id, pharmacy_id, doc_type, file_name, mime_type, verified, uploaded_at`,
+      [docId, pharmacyId, docType, String(fileName || 'document').slice(0, 140), String(mimeType || 'application/octet-stream'), dataUrl]
+    )
+    if (docType === 'pharmacist_photo') {
+      await pool.query('UPDATE pharmacies SET pharmacist_photo_url = $2 WHERE id = $1', [pharmacyId, dataUrl])
+    }
+    const pRes = await pool.query('SELECT slug FROM pharmacies WHERE id = $1', [pharmacyId])
+    const slug = pRes.rows[0]?.slug || pharmacyId
+    res.status(201).json({
+      ...mapDoc(rows[0], false),
+      viewUrl: `/api/public/${slug}/documents/${rows[0].id}`,
+    })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.delete('/api/pharmacies/:id/documents/:docId', requireAuth, async (req, res) => {
+  try {
+    const { id: pharmacyId, docId } = req.params
+    await pool.query('DELETE FROM pharmacy_documents WHERE id = $1 AND pharmacy_id = $2', [docId, pharmacyId])
+    res.json({ deleted: true, id: docId })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+// --- GRIEVANCES (Protected owner inbox) ---
+app.get('/api/pharmacies/:id/grievances', requireAuth, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT * FROM grievances WHERE pharmacy_id = $1 ORDER BY created_at DESC',
+      [req.params.id]
+    )
+    res.json(rows.map(mapGrievance))
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.patch('/api/pharmacies/:id/grievances/:gid', requireAuth, async (req, res) => {
+  try {
+    const nextStatus = req.body?.status === 'resolved' ? 'resolved' : 'open'
+    const { rows } = await pool.query(
+      'UPDATE grievances SET status = $3 WHERE id = $1 AND pharmacy_id = $2 RETURNING *',
+      [req.params.gid, req.params.id, nextStatus]
+    )
+    if (rows.length === 0) return res.status(404).json({ error: 'Not found' })
+    res.json(mapGrievance(rows[0]))
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+// --- MEDICINES ---
 app.post('/api/pharmacies/:id/medicines', requireAuth, async (req, res) => {
   try {
     const { id: pharmacyId } = req.params
@@ -439,20 +631,10 @@ app.post('/api/pharmacies/:id/medicines', requireAuth, async (req, res) => {
         id, pharmacy_id, brand_name, generic_name, manufacturer, batch_no, category, pack_size, qty, ptr, ptc, mrp, expiry, status
       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
       [
-        medId,
-        pharmacyId,
-        m.brandName || 'Unnamed',
-        m.genericName || 'Generic',
-        m.manufacturer || 'Generic Manufacturer',
-        m.batchNo || 'N/A',
-        m.category || 'General',
-        m.packSize || '10 Tabs',
-        qty,
-        Number(m.ptr) || 0,
-        Number(m.ptc) || 0,
-        Number(m.mrp) || 0,
-        m.expiry || '',
-        status,
+        medId, pharmacyId, m.brandName || 'Unnamed', m.genericName || 'Generic',
+        m.manufacturer || 'Generic Manufacturer', m.batchNo || 'N/A', m.category || 'General',
+        m.packSize || '10 Tabs', qty, Number(m.ptr) || 0, Number(m.ptc) || 0, Number(m.mrp) || 0,
+        m.expiry || '', status,
       ]
     )
     await pool.query('UPDATE pharmacies SET last_stock_update_iso = NOW(), updated_at = NOW() WHERE id = $1', [pharmacyId])
@@ -484,20 +666,15 @@ app.post('/api/pharmacies/:id/medicines/bulk', requireAuth, async (req, res) => 
           id, pharmacy_id, brand_name, generic_name, manufacturer, batch_no, category, pack_size, qty, ptr, ptc, mrp, expiry, status
         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
         [
-          medId,
-          pharmacyId,
+          medId, pharmacyId,
           String(m.brandName || 'Unnamed').slice(0, 140),
           String(m.genericName || 'Generic').slice(0, 180),
           String(m.manufacturer || 'Generic Manufacturer').slice(0, 140),
           String(m.batchNo || 'N/A').slice(0, 60),
           String(m.category || 'General').slice(0, 60),
           String(m.packSize || '10 Tabs').slice(0, 60),
-          qty,
-          Math.max(0, Number(m.ptr) || 0),
-          Math.max(0, Number(m.ptc) || 0),
-          Math.max(0, Number(m.mrp) || 0),
-          String(m.expiry || '').slice(0, 20),
-          m.status || computeStatus(qty),
+          qty, Math.max(0, Number(m.ptr) || 0), Math.max(0, Number(m.ptc) || 0), Math.max(0, Number(m.mrp) || 0),
+          String(m.expiry || '').slice(0, 20), m.status || computeStatus(qty),
         ]
       )
       inserted.push(mapMedicine(rows[0]))
@@ -536,6 +713,7 @@ app.delete('/api/pharmacies/:pharmacyId/medicines/:medId', requireAuth, async (r
   }
 })
 
+// --- INSPECTIONS ---
 app.post('/api/pharmacies/:id/inspections', requireAuth, async (req, res) => {
   try {
     const { id: pharmacyId } = req.params
@@ -546,8 +724,7 @@ app.post('/api/pharmacies/:id/inspections', requireAuth, async (req, res) => {
         id, pharmacy_id, inspected_on, inspector_name, designation, status, remarks
       ) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
       [
-        logId,
-        pharmacyId,
+        logId, pharmacyId,
         b.inspectedOn || new Date().toISOString().slice(0, 10),
         b.inspectorName || 'Drug Inspector',
         b.designation || 'Drug Inspector, UP FSDA',
@@ -571,7 +748,7 @@ app.delete('/api/pharmacies/:pharmacyId/inspections/:logId', requireAuth, async 
   }
 })
 
-// Automated Compliance Alerts (populated by alert-job.js / Render Cron / GitHub Actions)
+// --- ALERTS & WHATSAPP REMINDERS ---
 app.get('/api/alerts', requireAuth, async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -599,6 +776,128 @@ app.get('/api/alerts', requireAuth, async (req, res) => {
   }
 })
 
+app.post('/api/alerts/send-whatsapp', requireAuth, async (req, res) => {
+  try {
+    const { pharmacyId, message } = req.body || {}
+    const pRes = await pool.query('SELECT id, store_name, phone FROM pharmacies WHERE id = $1', [pharmacyId])
+    if (pRes.rows.length === 0) return res.status(404).json({ error: 'Store not found' })
+    const store = pRes.rows[0]
+    const body =
+      message ||
+      `UP PharmaComply Reminder: Please update the weekly medicine stock for *${store.store_name}* today to remain UP FSDA Circular 3208 compliant.`
+    const result = await dispatchWhatsAppMessage({
+      phone: store.phone,
+      message: body,
+      storeName: store.store_name,
+    })
+    await pool.query(
+      `INSERT INTO reminder_logs (id, pharmacy_id, channel, provider, recipient_phone, message, delivery_status)
+       VALUES ($1,$2,'whatsapp',$3,$4,$5,$6)`,
+      [`rem-${Date.now()}`, store.id, result.provider, store.phone || '', body, result.deliveryStatus]
+    )
+    res.json(result)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+// --- SUPER-ADMIN / RESELLER SALES CONSOLE (/admin) ---
+app.get('/api/admin/overview', requireSuperAdmin, async (_req, res) => {
+  try {
+    const [pRes, rRes] = await Promise.all([
+      pool.query(
+        `SELECT p.*,
+          u.email AS owner_email,
+          u.full_name AS owner_name,
+          (SELECT COUNT(*)::int FROM medicines m WHERE m.pharmacy_id = p.id) AS medicine_count,
+          (SELECT COUNT(*)::int FROM pharmacy_documents d WHERE d.pharmacy_id = p.id) AS doc_count,
+          (SELECT COUNT(*)::int FROM grievances g WHERE g.pharmacy_id = p.id AND g.status = 'open') AS open_grievances
+         FROM pharmacies p
+         LEFT JOIN users u ON u.id = p.owner_id
+         ORDER BY p.created_at DESC`
+      ),
+      pool.query(
+        `SELECT r.*, p.store_name FROM reminder_logs r
+         LEFT JOIN pharmacies p ON p.id = r.pharmacy_id
+         ORDER BY r.sent_at DESC LIMIT 15`
+      ),
+    ])
+
+    const stores = pRes.rows.map((r) => {
+      const daysSinceUpdate = Math.max(
+        0,
+        Math.floor((Date.now() - new Date(r.last_stock_update_iso).getTime()) / 86400000)
+      )
+      return {
+        ...mapPharmacy(r),
+        ownerEmail: r.owner_email || '',
+        ownerName: r.owner_name || r.licence_holder_name,
+        medicineCount: r.medicine_count,
+        docCount: r.doc_count,
+        openGrievances: r.open_grievances,
+        daysSinceUpdate,
+        isOverdue: daysSinceUpdate > 6,
+      }
+    })
+
+    const activeCount = stores.filter((s) => s.subscriptionStatus === 'active').length
+    const trialCount = stores.filter((s) => s.subscriptionStatus === 'trial').length
+    const pastDueCount = stores.filter((s) => s.subscriptionStatus === 'past_due').length
+    const overdueCount = stores.filter((s) => s.isOverdue).length
+    const mrrInr = stores
+      .filter((s) => s.subscriptionStatus === 'active')
+      .reduce((sum, s) => sum + (PLAN_MONTHLY_INR[s.plan] || 599), 0)
+    const districts = new Set(stores.map((s) => s.district)).size
+
+    res.json({
+      stats: {
+        totalStores: stores.length,
+        activeCount,
+        trialCount,
+        pastDueCount,
+        overdueCount,
+        mrrInr,
+        districts,
+      },
+      stores,
+      recentReminders: rRes.rows.map((r) => ({
+        id: r.id,
+        storeName: r.store_name || r.pharmacy_id,
+        provider: r.provider,
+        recipientPhone: r.recipient_phone,
+        deliveryStatus: r.delivery_status,
+        message: r.message,
+        sentAt: new Date(r.sent_at).toISOString(),
+      })),
+    })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.patch('/api/admin/pharmacies/:id', requireSuperAdmin, async (req, res) => {
+  try {
+    const { id } = req.params
+    const { subscriptionStatus, plan } = req.body || {}
+    const safeStatus = ['trial', 'active', 'past_due'].includes(subscriptionStatus)
+      ? subscriptionStatus
+      : null
+    const safePlan = ['retail', 'hospital', 'chain'].includes(plan) ? plan : null
+    const { rows } = await pool.query(
+      `UPDATE pharmacies SET
+        subscription_status = COALESCE($2, subscription_status),
+        plan = COALESCE($3, plan),
+        updated_at = NOW()
+       WHERE id = $1 RETURNING *`,
+      [id, safeStatus, safePlan]
+    )
+    if (rows.length === 0) return res.status(404).json({ error: 'Store not found' })
+    res.json(mapPharmacy(rows[0]))
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
 app.listen(port, () => {
-  console.log(`UP PharmaComply API (auth-protected + public /api/public/:slug) on http://localhost:${port}`)
+  console.log(`UP PharmaComply API v2 listening on http://localhost:${port}`)
 })
