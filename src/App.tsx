@@ -29,7 +29,7 @@ import {
 import { api, getStoredToken, setStoredToken, type AuthUser } from './lib/api'
 import { COPY, type Lang } from './lib/i18n'
 import { downloadReadinessPdf } from './lib/pdfReport'
-import { SilkBackground } from './components/ui/silk-background'
+import Silk from './components/ui/silk-background'
 import { RetroGrid } from './components/ui/retro-grid'
 import { ShimmerButton } from './components/ui/shimmer-button'
 import { AnimatedShinyText } from './components/ui/animated-shiny-text'
@@ -533,16 +533,36 @@ function AdminDashboardApp() {
         </div>
       ) : null}
 
-      {/* Hero */}
+      {/* Hero — Official React Bits Silk WebGL + Official Magic UI RetroGrid WebGL */}
       <section id="top" className="no-print relative overflow-hidden bg-[#041f24] text-white">
-        <SilkBackground color="#0d9488" speed={0.85} scale={1.1} sheen={0.55} />
-        <RetroGrid angle={68} cellSize={58} opacity={0.22} />
+        <div className="pointer-events-none absolute inset-0">
+          <Silk
+            color="#0d9488"
+            sheenColor="#99f6e4"
+            speed={3.2}
+            scale={1.15}
+            noiseIntensity={1.2}
+            sheen={0.55}
+            depth={0.65}
+            mouseInteraction
+          />
+        </div>
+        <RetroGrid
+          angle={65}
+          cellSize={58}
+          opacity={0.26}
+          lightLineColor="rgba(94, 234, 212, 0.35)"
+          darkLineColor="rgba(94, 234, 212, 0.35)"
+          className="[&_div:last-child]:from-[#041f24] [&_div:last-child]:dark:from-[#041f24]"
+        />
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/35 bg-teal-500/15 px-3.5 py-1 text-xs font-semibold text-teal-200 backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-teal-300" />
-              <AnimatedShinyText>{t.heroBadge}</AnimatedShinyText>
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/35 bg-teal-950/60 px-3.5 py-1 text-xs font-semibold text-teal-100 backdrop-blur-md">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-teal-300" />
+              <AnimatedShinyText className="mx-0 max-w-none text-teal-100/90 via-white/95 dark:text-teal-100/90">
+                {t.heroBadge}
+              </AnimatedShinyText>
             </span>
 
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
@@ -559,6 +579,10 @@ function AdminDashboardApp() {
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <ShimmerButton
                 type="button"
+                background="rgba(13, 148, 136, 1)"
+                shimmerColor="#99f6e4"
+                borderRadius="12px"
+                className="gap-2 px-5 py-2.5 text-sm font-semibold"
                 onClick={() =>
                   document.getElementById('builder')?.scrollIntoView({ behavior: 'smooth' })
                 }
@@ -648,17 +672,17 @@ function AdminDashboardApp() {
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="no-print">
-          <BlurFade>
+          <BlurFade inView>
             <LawGuideAndUppcSection />
           </BlurFade>
-          <BlurFade delay={0.05}>
+          <BlurFade inView delay={0.05}>
             <PortalBuilderSection
               profile={profile}
               onChange={persistProfileUpdate}
               onOpenPublicView={() => setPublicModalOpen(true)}
             />
           </BlurFade>
-          <BlurFade delay={0.05}>
+          <BlurFade inView delay={0.05}>
             <StockInventorySection
               medicines={medicines}
               pharmacyType={profile.pharmacyType}
@@ -672,7 +696,7 @@ function AdminDashboardApp() {
               onResetSample={() => void handleBulkImport(SAMPLE_MEDICINES, 'replace')}
             />
           </BlurFade>
-          <BlurFade delay={0.05}>
+          <BlurFade inView delay={0.05}>
             <ExpiryAndInspectionSection
               medicines={medicines}
               inspectionLogs={inspectionLogs}
@@ -682,7 +706,7 @@ function AdminDashboardApp() {
               pdfLabel={t.pdfBtn}
             />
           </BlurFade>
-          <BlurFade delay={0.05}>
+          <BlurFade inView delay={0.05}>
             <ChecklistSection
               pharmacyType={profile.pharmacyType}
               checkedIds={checkedIds}
@@ -704,7 +728,7 @@ function AdminDashboardApp() {
         <QrPosterSection profile={profile} publicUrl={publicUrl} lang={lang} />
 
         <div className="no-print">
-          <BlurFade delay={0.05}>
+          <BlurFade inView delay={0.05}>
             <PricingSection profile={profile} lang={lang} onSelectPlan={handleSelectPlan} />
           </BlurFade>
         </div>

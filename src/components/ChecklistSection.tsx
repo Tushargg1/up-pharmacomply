@@ -91,7 +91,7 @@ export function ChecklistSection({
               value={pct}
               gaugePrimaryColor={pct === 100 ? '#34d399' : pct >= 60 ? '#14b8a6' : '#f59e0b'}
               gaugeSecondaryColor="rgba(255,255,255,0.12)"
-              className="size-24 shrink-0"
+              className="size-24 shrink-0 text-white"
             />
             <div>
               <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">

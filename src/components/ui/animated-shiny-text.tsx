@@ -1,17 +1,20 @@
-import type { ComponentPropsWithoutRef, CSSProperties, FC } from 'react'
-import { cn } from '@/lib/utils'
+﻿import {
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type FC,
+} from "react"
 
-export interface AnimatedShinyTextProps extends ComponentPropsWithoutRef<'span'> {
+import { cn } from "@/lib/utils"
+
+export interface AnimatedShinyTextProps extends ComponentPropsWithoutRef<"span"> {
+  /** The width of the shimmer in pixels. */
   shimmerWidth?: number
 }
 
-/**
- * Official Magic UI "Animated Shiny Text" sourced via @magicuidesign MCP.
- */
 export const AnimatedShinyText: FC<AnimatedShinyTextProps> = ({
   children,
   className,
-  shimmerWidth = 110,
+  shimmerWidth = 100,
   style,
   ...props
 }) => {
@@ -19,13 +22,19 @@ export const AnimatedShinyText: FC<AnimatedShinyTextProps> = ({
     <span
       style={
         {
-          '--shiny-width': `${shimmerWidth}px`,
+          "--shiny-width": `${shimmerWidth}px`,
           ...style,
         } as CSSProperties
       }
       className={cn(
-        'animate-shiny-text inline-block bg-[length:var(--shiny-width)_100%] bg-clip-text bg-[position:0_0] bg-no-repeat text-teal-100/90 motion-reduce:animate-none motion-reduce:bg-none',
-        'bg-gradient-to-r from-teal-100/80 via-white via-50% to-teal-100/80',
+        "mx-auto max-w-md text-neutral-600/70 dark:text-neutral-400/70",
+
+        // Shine effect
+        "animate-shiny-text bg-size-[var(--shiny-width)_100%] bg-clip-text bg-position-[0_0] bg-no-repeat [transition:background-position_1s_cubic-bezier(.6,.6,0,1)_infinite] motion-reduce:animate-none motion-reduce:bg-none",
+
+        // Shine gradient
+        "bg-linear-to-r from-transparent via-black/80 via-50% to-transparent dark:via-white/80",
+
         className
       )}
       {...props}
@@ -34,3 +43,4 @@ export const AnimatedShinyText: FC<AnimatedShinyTextProps> = ({
     </span>
   )
 }
+
