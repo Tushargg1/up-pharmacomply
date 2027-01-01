@@ -6,12 +6,15 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Database,
+  Download,
   ExternalLink,
   FileCheck2,
   FileSpreadsheet,
   Languages,
   Menu,
+  MessageCircle,
   Package,
+  Phone,
   QrCode,
   ShieldAlert,
   ShieldCheck,
@@ -628,6 +631,7 @@ function WorkspaceApp() {
         onCloseMobile={() => setMobileNavOpen(false)}
         lang={lang}
         profile={profile}
+        medicines={medicines}
         readinessPct={readinessPct}
         openGrievanceCount={openGrievanceCount}
         stockOverdue={stockOverdue}
@@ -638,70 +642,93 @@ function WorkspaceApp() {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Clean Minimal Top Navbar */}
-        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open menu"
-              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <p className="truncate text-base font-bold text-slate-900 leading-tight">
-                {lang === 'hi' ? tabMeta.hi : tabMeta.en}
-              </p>
-              <p className="hidden truncate text-xs text-slate-500 sm:block">
-                {lang === 'hi' ? tabMeta.subHi : tabMeta.sub}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <span
-              className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium sm:inline-flex ${
-                dbOnline && authUser
-                  ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              <Database className="h-3.5 w-3.5" />
-              {dbOnline && authUser ? t.dbConnected : t.dbLocal}
-            </span>
-
-            {authUser && alerts.length > 0 ? (
+        {/* Detailed Sticky Top Navbar */}
+        <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
-                onClick={() => setShowAlerts((s) => !s)}
-                aria-label="Store reminders"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open menu"
+                className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
               >
-                <Bell className="h-4 w-4" />
-                <span>{alerts.length}</span>
+                <Menu className="h-5 w-5" />
               </button>
-            ) : null}
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span className="hidden sm:inline">UP PharmaComply</span>
+                  <span className="hidden text-slate-300 sm:inline">/</span>
+                  <span className="truncate font-semibold text-slate-900">
+                    {lang === 'hi' ? tabMeta.hi : tabMeta.en}
+                  </span>
+                </div>
+                <p className="hidden truncate text-xs text-slate-500 sm:block">
+                  {lang === 'hi' ? tabMeta.subHi : tabMeta.sub}
+                </p>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <Languages className="h-4 w-4 text-slate-500" />
-              {lang === 'en' ? 'हिंदी' : 'EN'}
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] xl:flex">
+                <Store className="h-3.5 w-3.5 text-teal-700" />
+                <span className="font-semibold text-slate-800">{profile.district}</span>
+                <span className="text-slate-300">·</span>
+                <span className="font-mono text-slate-600 tabular-nums">{profile.form20Licence}</span>
+              </div>
 
-            <a
-              href={publicUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
-            >
-              <span className="hidden sm:inline">{t.publicView}</span>
-              <span className="sm:hidden">Live</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+              <span
+                className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold md:inline-flex ${
+                  dbOnline && authUser
+                    ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                <Database className="h-3 w-3" />
+                {dbOnline && authUser ? t.dbConnected : t.dbLocal}
+              </span>
+
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                title={t.pdfBtn}
+                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 sm:inline-flex"
+              >
+                <Download className="h-3.5 w-3.5 text-slate-500" />
+                <span className="hidden md:inline">PDF</span>
+              </button>
+
+              {authUser && alerts.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAlerts((s) => !s)}
+                  aria-label="Store reminders"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  <Bell className="h-3.5 w-3.5" />
+                  <span className="tabular-nums">{alerts.length}</span>
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <Languages className="h-3.5 w-3.5 text-slate-500" />
+                {lang === 'en' ? 'हिंदी' : 'EN'}
+              </button>
+
+              <a
+                href={publicUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800"
+              >
+                <span className="hidden sm:inline">{t.publicView}</span>
+                <span className="sm:hidden">Live</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
           </div>
         </header>
 
@@ -1167,27 +1194,178 @@ function WorkspaceApp() {
           ) : null}
         </main>
 
-        <footer className="no-print border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 sm:px-6">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-            <p>
-              <strong>UP PharmaComply</strong> · Circular FSDA/OC/2026-27/3208 ·{' '}
-              <a
-                href="https://uppc.up.gov.in"
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-teal-700 underline"
-              >
-                uppc.up.gov.in
-              </a>
-            </p>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent('Hi, I need help setting up my medical store on UP PharmaComply.')}`}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
-            >
-              WhatsApp Support
-            </a>
+        {/* Detailed 4-Column Light Footer */}
+        <footer className="no-print border-t border-slate-200 bg-white text-xs text-slate-600">
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Brand & Mandate */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 leading-none">UP PharmaComply</p>
+                    <p className="mt-0.5 text-[10px] font-medium text-teal-700">
+                      All 75 UP Districts
+                    </p>
+                  </div>
+                </div>
+                <p className="leading-relaxed text-slate-500">
+                  {lang === 'hi'
+                    ? 'यूपी के रिटेल मेडिकल स्टोर्स और अस्पताल फार्मेसियों के लिए सरल ऑनलाइन अनुपालन, साप्ताहिक स्टॉक और QR पोस्टर प्लेटफ़ॉर्म।'
+                    : 'Built for individual retail chemists and hospital pharmacies in Uttar Pradesh under UP FSDA Circular FSDA/OC/2026-27/3208 (Order No. 838).'}
+                </p>
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200/80">
+                  <CheckCircle2 className="h-3 w-3" />
+                  {lang === 'hi' ? 'बिना लॉगिन सार्वजनिक पेज' : 'Zero-login public page active'}
+                </p>
+              </div>
+
+              {/* Workspace Links */}
+              <div>
+                <h3 className="text-xs font-semibold text-slate-900">
+                  {lang === 'hi' ? 'प्लेटफ़ॉर्म अनुभाग' : 'Workspace'}
+                </h3>
+                <ul className="mt-3 space-y-2">
+                  {(
+                    [
+                      ['overview', 'Home', 'होम'],
+                      ['store', 'Store & Documents', 'स्टोर व दस्तावेज़'],
+                      ['stock', 'Medicine Stock', 'दवा स्टॉक'],
+                      ['qr', 'Counter QR Poster', 'काउंटर QR पोस्टर'],
+                      ['expiry', 'Expiry & Visit Log', 'एक्सपायरी व रजिस्टर'],
+                      ['checklist', 'Self-Check Audit', 'स्व-जांच ऑडिट'],
+                      ['plans', 'Plans & Pricing', 'प्लान्स व शुल्क'],
+                    ] as const
+                  ).map(([id, en, hi]) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => navigateTab(id)}
+                        className="text-slate-600 transition-colors hover:text-teal-700 hover:underline"
+                      >
+                        {lang === 'hi' ? hi : en}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Official UP Portals & Law */}
+              <div>
+                <h3 className="text-xs font-semibold text-slate-900">
+                  {lang === 'hi' ? 'सरकारी पोर्टल व नियम' : 'Official UP Portals'}
+                </h3>
+                <ul className="mt-3 space-y-2">
+                  <li>
+                    <a
+                      href="https://fsdaup.gov.in"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-teal-700 hover:underline"
+                    >
+                      UP FSDA Portal (fsdaup.gov.in)
+                      <ExternalLink className="h-3 w-3 text-slate-400" />
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://apps.uppc.in/online"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-teal-700 hover:underline"
+                    >
+                      UPPC Online Registration
+                      <ExternalLink className="h-3 w-3 text-slate-400" />
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://uppc.up.gov.in"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-teal-700 hover:underline"
+                    >
+                      UP Pharmacy Council (uppc.up.gov.in)
+                      <ExternalLink className="h-3 w-3 text-slate-400" />
+                    </a>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => navigateTab('law')}
+                      className="hover:text-teal-700 hover:underline"
+                    >
+                      {lang === 'hi' ? 'परिपत्र 3208 / आदेश 838 गाइड' : 'Circular 3208 / Order 838 Guide'}
+                    </button>
+                  </li>
+                  <li className="pt-1 text-[11px] text-slate-500">
+                    Issued Oct 1, 2026 · Effective Nov 1, 2026
+                  </li>
+                </ul>
+              </div>
+
+              {/* Helpline & Active Store */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold text-slate-900">
+                  {lang === 'hi' ? 'सहायता व सक्रिय स्टोर' : 'Helpline & Store'}
+                </h3>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px]">
+                  <p className="font-semibold text-slate-900">{profile.storeName}</p>
+                  <p className="mt-0.5 text-slate-500">
+                    {profile.district}, UP · {profile.pharmacistName}
+                  </p>
+                  <p className="mt-1 font-mono text-slate-600 tabular-nums">
+                    {profile.form20Licence}
+                  </p>
+                  <a
+                    href={publicUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1.5 inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"
+                  >
+                    /p/{profile.publicSlug}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`tel:${(profile.inspectorPhone || '1800-180-5533').replace(/[^\d+]/g, '')}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-semibold text-slate-800 hover:bg-slate-50 tabular-nums"
+                  >
+                    <Phone className="h-3 w-3 text-teal-700" />
+                    {profile.inspectorPhone || '1800-180-5533'}
+                  </a>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent('Hi, I need help setting up my medical store on UP PharmaComply.')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    WhatsApp Support
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-col gap-2 border-t border-slate-100 pt-5 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                © {new Date().getFullYear()} <strong>UP PharmaComply</strong>. Independent compliance
+                software — verify statutory updates directly with UP FSDA / UPPC.
+              </p>
+              <div className="flex items-center gap-4">
+                <a href={publicUrl} target="_blank" rel="noreferrer" className="hover:text-teal-700 hover:underline">
+                  Public Page
+                </a>
+                <a href="/admin" className="hover:text-teal-700 hover:underline">
+                  Sales Console
+                </a>
+                <span className="font-mono text-slate-400">Order 838</span>
+              </div>
+            </div>
           </div>
         </footer>
       </div>
