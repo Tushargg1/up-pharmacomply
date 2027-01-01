@@ -118,15 +118,19 @@ export function SuperAdminPage() {
 
   if (needAuth) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-white">
-        <div className="max-w-md text-center">
-          <Lock className="mx-auto h-10 w-10 text-teal-400" />
-          <h1 className="mt-4 text-2xl font-extrabold">Reseller & Admin Sales Console</h1>
-          <p className="mt-2 text-sm text-slate-300">
-            {error || 'Sign in with your owner / super-admin account to manage all signed-up UP pharmacies.'}
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-slate-900">
+        <div className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <Lock className="h-5 w-5" />
+          </div>
+          <h1 className="mt-4 text-xl font-bold tracking-tight text-slate-900">
+            Sales &amp; Customer Console
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {error || 'Sign in with your super-admin account to manage signed-up UP pharmacies.'}
           </p>
-          <a href="/" className="mt-4 inline-block text-xs font-semibold text-teal-300 underline">
-            ← Back to main site
+          <a href="/" className="mt-4 inline-block text-xs font-semibold text-teal-700 hover:underline">
+            ← Back to UP PharmaComply
           </a>
         </div>
         <AuthModal
@@ -203,13 +207,13 @@ export function SuperAdminPage() {
                 return (
                   <div
                     key={kpi.label}
-                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                    className="rounded-xl border border-slate-200 bg-white p-5"
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                       <span>{kpi.label}</span>
                       <Icon className="h-4 w-4 text-slate-400" />
                     </div>
-                    <p className={`mt-2 font-mono text-2xl font-extrabold tabular-nums ${kpi.tone}`}>
+                    <p className={`mt-2 font-mono text-2xl font-bold tabular-nums ${kpi.tone}`}>
                       {kpi.val}
                     </p>
                   </div>
@@ -248,7 +252,7 @@ export function SuperAdminPage() {
             </div>
 
             {/* Customer Table */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[900px] text-left text-xs">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
@@ -339,7 +343,7 @@ export function SuperAdminPage() {
             </div>
 
             {/* Automated WhatsApp Reminder Log */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
                 <Send className="h-4 w-4 text-teal-600" />
                 Recent Automated WhatsApp Reminders ({overview.recentReminders.length})
