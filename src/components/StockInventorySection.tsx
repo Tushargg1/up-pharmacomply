@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Download,
   FileSpreadsheet,
+  History,
   PackageCheck,
   Plus,
   RefreshCw,
@@ -10,17 +11,25 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { getDaysToExpiry, type MedicineItem, type PharmacyType } from '@/data/upLawData'
+import {
+  getDaysToExpiry,
+  SCHEDULE_TAGS,
+  type MedicineItem,
+  type PharmacyType,
+  type ScheduleTag,
+  type StockHistoryEntry,
+} from '@/data/upLawData'
 import { UiverseGlowButton } from './ui/uiverse-controls'
 import { CsvExcelImporter } from './CsvExcelImporter'
 
 interface StockInventorySectionProps {
   medicines: MedicineItem[]
+  stockHistory?: StockHistoryEntry[]
   pharmacyType: PharmacyType
   lastUpdatedIso: string
   onAddMedicine: (item: MedicineItem) => Promise<void>
   onDeleteMedicine: (id: string) => Promise<void>
-  onBulkImport: (items: Partial<MedicineItem>[], mode: 'replace' | 'merge') => Promise<void>
+  onBulkImport: (items: Partial<MedicineItem>[], mode: 'replace' | 'merge', source?: string) => Promise<void>
   onMarkUpdatedNow: () => void
   onResetSample: () => void
 }
@@ -38,6 +47,7 @@ const CATEGORIES: MedicineItem['category'][] = [
 
 export function StockInventorySection({
   medicines,
+  stockHistory = [],
   pharmacyType,
   lastUpdatedIso,
   onAddMedicine,
@@ -48,6 +58,7 @@ export function StockInventorySection({
 }: StockInventorySectionProps) {
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<'All' | MedicineItem['category']>('All')
+  const [scheduleFilter, setScheduleFilter] = useState<'All' | ScheduleTag>('All')
   const [statusFilter, setStatusFilter] = useState<'All' | MedicineItem['status']>('All')
   const [showAddForm, setShowAddForm] = useState(false)
   const [showImporter, setShowImporter] = useState(false)
@@ -58,6 +69,7 @@ export function StockInventorySection({
     manufacturer: '',
     batchNo: '',
     category: 'General' as MedicineItem['category'],
+    scheduleTag: 'Rx' as ScheduleTag,
     packSize: '10 Tabs',
     qty: '50',
     ptr: '50',
@@ -72,6 +84,7 @@ export function StockInventorySection({
     const q = query.trim().toLowerCase()
     return medicines.filter((m) => {
       if (categoryFilter !== 'All' && m.category !== categoryFilter) return false
+      if (scheduleFilter !== 'All' && (m.scheduleTag || 'Rx') !== scheduleFilter) return false
       if (statusFilter !== 'All' && m.status !== statusFilter) return false
       if (!q) return true
       return (
@@ -81,7 +94,7 @@ export function StockInventorySection({
         m.batchNo.toLowerCase().includes(q)
       )
     })
-  }, [medicines, query, categoryFilter, statusFilter])
+  }, [medicines, query, categoryFilter, scheduleFilter, statusFilter])
 
   const daysSinceUpdate = Math.max(
     0,
@@ -94,13 +107,18 @@ export function StockInventorySection({
     [medicines]
   )
 
+  const dpcoViolationCount = useMemo(
+    () => medicines.filter((m) => m.mrp > 0 && m.ptc > m.mrp).length,
+    [medicines]
+  )
+
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault()
     if (!draft.brandName.trim() || !draft.genericName.trim()) return
     const qtyNum = Math.max(0, Number(draft.qty) || 0)
     const ptrNum = Math.max(0, Number(draft.ptr) || 0)
     const ptcNum = Math.max(0, Number(draft.ptc) || 0)
-    const mrpNum = Math.max(ptcNum, Number(draft.mrp) || 0)
+    const mrpNum = Math.max(0, Number(draft.mrp) || 0)
     const status: MedicineItem['status'] =
       qtyNum === 0 ? 'Out of Stock' : qtyNum <= 20 ? 'Low Stock' : 'In Stock'
 
@@ -111,6 +129,7 @@ export function StockInventorySection({
       manufacturer: draft.manufacturer.trim() || 'Generic Manufacturer',
       batchNo: draft.batchNo.trim().toUpperCase() || 'NEW26',
       category: draft.category,
+      scheduleTag: draft.scheduleTag,
       packSize: draft.packSize.trim() || '10 Tabs',
       qty: qtyNum,
       ptr: ptrNum,
@@ -126,6 +145,7 @@ export function StockInventorySection({
       manufacturer: '',
       batchNo: '',
       category: 'General',
+      scheduleTag: 'Rx',
       packSize: '10 Tabs',
       qty: '50',
       ptr: '50',
@@ -143,6 +163,7 @@ export function StockInventorySection({
       'Manufacturer',
       'Batch',
       'Category',
+      'Schedule / Type',
       'Pack Size',
       'Qty',
       'PTR (INR)',
@@ -157,6 +178,7 @@ export function StockInventorySection({
       m.manufacturer,
       m.batchNo,
       m.category,
+      m.scheduleTag || 'Rx',
       m.packSize,
       m.qty,
       m.ptr.toFixed(2),
@@ -249,13 +271,24 @@ export function StockInventorySection({
         <CsvExcelImporter onImport={onBulkImport} onClose={() => setShowImporter(false)} />
       ) : null}
 
+      {dpcoViolationCount > 0 ? (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <div>
+            <strong>DPCO 2013 Price Warning (PTC &gt; MRP):</strong> {dpcoViolationCount} medicine(s)
+            list a Patient Price (PTC) higher than printed MRP. Charging above MRP violates DPCO
+            rules and Order No. 838 — please correct highlighted rows immediately.
+          </div>
+        </div>
+      ) : null}
+
       {isHospital && highMarkupCount > 0 ? (
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <div>
             <strong>Pricing transparency alert:</strong> {highMarkupCount} item(s) have a PTC-over-PTR
-            markup above 60%. Hospital pharmacies under UP FSDA Circular 3208 must keep PTR & PTC
-            clearly visible to prevent overcharging complaints.
+            markup above 60%. Hospital pharmacies under UP FSDA Circular 3208 / Order No. 838 must
+            keep PTR, PTC &amp; MRP clearly visible.
           </div>
         </div>
       ) : null}
@@ -353,6 +386,20 @@ export function StockInventorySection({
               onChange={(e) => setDraft({ ...draft, mrp: e.target.value })}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-teal-600"
             />
+            <select
+              value={draft.scheduleTag}
+              onChange={(e) =>
+                setDraft({ ...draft, scheduleTag: e.target.value as ScheduleTag })
+              }
+              aria-label="Drug Schedule Tag"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
+            >
+              {SCHEDULE_TAGS.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -401,6 +448,19 @@ export function StockInventorySection({
           ))}
         </select>
         <select
+          aria-label="Filter by schedule"
+          value={scheduleFilter}
+          onChange={(e) => setScheduleFilter(e.target.value as 'All' | ScheduleTag)}
+          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-600"
+        >
+          <option value="All">All Schedules</option>
+          {SCHEDULE_TAGS.map((tag) => (
+            <option key={tag} value={tag}>
+              {tag}
+            </option>
+          ))}
+        </select>
+        <select
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'All' | MedicineItem['status'])}
@@ -436,6 +496,7 @@ export function StockInventorySection({
                   <>
                     <th className="px-4 py-3.5 text-right">PTR (₹)</th>
                     <th className="px-4 py-3.5 text-right">PTC (₹)</th>
+                    <th className="px-4 py-3.5 text-right">MRP (₹)</th>
                     <th className="px-4 py-3.5 text-right">Markup</th>
                   </>
                 ) : (
@@ -448,7 +509,7 @@ export function StockInventorySection({
             <tbody className="divide-y divide-slate-100">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isHospital ? 9 : 7} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={isHospital ? 10 : 7} className="px-4 py-10 text-center text-slate-500">
                     No medicines match your current search or filter.
                   </td>
                 </tr>
@@ -456,6 +517,7 @@ export function StockInventorySection({
                 filtered.map((m) => {
                   const markup = m.ptr > 0 ? ((m.ptc - m.ptr) / m.ptr) * 100 : 0
                   const highMarkup = markup > 60
+                  const dpcoViolation = m.mrp > 0 && m.ptc > m.mrp
                   const expDays = getDaysToExpiry(m.expiry)
                   const expBadge =
                     expDays !== null && expDays < 0
@@ -471,9 +533,29 @@ export function StockInventorySection({
                       : 'bg-rose-100 text-rose-800'
 
                   return (
-                    <tr key={m.id} className="transition-colors hover:bg-slate-50/80">
+                    <tr
+                      key={m.id}
+                      className={`transition-colors ${
+                        dpcoViolation ? 'bg-rose-50/70 hover:bg-rose-50' : 'hover:bg-slate-50/80'
+                      }`}
+                    >
                       <td className="px-4 py-3.5">
-                        <p className="font-bold text-slate-900">{m.brandName}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-bold text-slate-900">{m.brandName}</p>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              m.scheduleTag === 'Sch H1' || m.scheduleTag === 'Sch X'
+                                ? 'bg-rose-100 text-rose-800'
+                                : m.scheduleTag === 'Sch H'
+                                ? 'bg-amber-100 text-amber-800'
+                                : m.scheduleTag === 'OTC'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {m.scheduleTag || 'Rx'}
+                          </span>
+                        </div>
                         <p className="text-xs text-slate-500">{m.genericName}</p>
                       </td>
                       <td className="px-4 py-3.5">
@@ -503,6 +585,14 @@ export function StockInventorySection({
                           </td>
                           <td className="px-4 py-3.5 text-right font-mono text-sm font-bold text-teal-900 tabular-nums">
                             ₹{m.ptc.toFixed(2)}
+                            {dpcoViolation ? (
+                              <span className="ml-1 inline-block rounded bg-rose-600 px-1 py-0.5 font-sans text-[9px] font-bold text-white">
+                                &gt;MRP
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
+                            ₹{m.mrp.toFixed(2)}
                           </td>
                           <td className="px-4 py-3.5 text-right font-mono text-xs tabular-nums">
                             <span
@@ -560,6 +650,51 @@ export function StockInventorySection({
             </strong>
           </span>
         </div>
+      </div>
+
+      {/* Weekly Stock Upload History (Audit Log) */}
+      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="mb-3 flex items-center gap-2">
+          <History className="h-4 w-4 text-teal-700" />
+          <h3 className="text-sm font-bold text-slate-900">
+            Weekly Stock Upload History (Order No. 838 Audit Trail)
+          </h3>
+        </div>
+        {stockHistory.length === 0 ? (
+          <p className="text-xs text-slate-500">
+            Upload a CSV/Excel file or click <strong>Mark Updated</strong> to start your weekly audit log.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[460px] text-left text-xs">
+              <thead className="border-b border-slate-200 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr>
+                  <th className="py-2 pr-4">Date &amp; Time</th>
+                  <th className="py-2 pr-4">Source</th>
+                  <th className="py-2 pr-4 text-right">SKUs</th>
+                  <th className="py-2">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {stockHistory.slice(0, 10).map((h) => (
+                  <tr key={h.id}>
+                    <td className="py-2 pr-4 font-mono text-slate-700">
+                      {new Date(h.updatedAt).toLocaleString('en-IN', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </td>
+                    <td className="py-2 pr-4 font-semibold text-teal-800">{h.source}</td>
+                    <td className="py-2 pr-4 text-right font-mono font-semibold text-slate-900">
+                      {h.skuCount}
+                    </td>
+                    <td className="py-2 text-slate-600">{h.notes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   )

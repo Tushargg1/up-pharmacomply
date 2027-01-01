@@ -3,8 +3,10 @@ import type {
   GrievanceItem,
   InspectionLog,
   MedicineItem,
+  PharmacistEntry,
   PharmacyDocument,
   PharmacyProfile,
+  StockHistoryEntry,
 } from '@/data/upLawData'
 
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '')
@@ -71,6 +73,8 @@ export interface PharmacyBundle {
   inspectionLogs: InspectionLog[]
   documents?: PharmacyDocument[]
   grievances?: GrievanceItem[]
+  stockHistory?: StockHistoryEntry[]
+  pharmacists?: PharmacistEntry[]
 }
 
 export interface AdminStoreRow extends PharmacyProfile {
@@ -135,6 +139,8 @@ export const api = {
       profile: PharmacyProfile
       medicines: MedicineItem[]
       documents?: PharmacyDocument[]
+      stockHistory?: StockHistoryEntry[]
+      pharmacists?: PharmacistEntry[]
     }>(`/api/public/${slug}`, undefined, true),
   submitGrievance: (
     slug: string,
@@ -189,16 +195,32 @@ export const api = {
   bulkImportMedicines: (
     pharmacyId: string,
     items: Partial<MedicineItem>[],
-    mode: 'replace' | 'merge'
+    mode: 'replace' | 'merge',
+    source = 'CSV/Excel Upload'
   ) =>
     apiFetch<{
       imported: number
       mode: string
       lastStockUpdateIso: string
       medicines: MedicineItem[]
+      historyEntry?: StockHistoryEntry
     }>(`/api/pharmacies/${pharmacyId}/medicines/bulk`, {
       method: 'POST',
-      body: JSON.stringify({ items, mode }),
+      body: JSON.stringify({ items, mode, source }),
+    }),
+  syncStockNow: (pharmacyId: string, source = 'Manual Weekly Confirmation', notes = 'Verified stock list refreshed') =>
+    apiFetch<{ lastStockUpdateIso: string; historyEntry: StockHistoryEntry }>(
+      `/api/pharmacies/${pharmacyId}/stock-sync`,
+      { method: 'POST', body: JSON.stringify({ source, notes }) }
+    ),
+  addPharmacist: (pharmacyId: string, data: Omit<PharmacistEntry, 'id' | 'pharmacyId'>) =>
+    apiFetch<PharmacistEntry>(`/api/pharmacies/${pharmacyId}/pharmacists`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  deletePharmacist: (pharmacyId: string, phId: string) =>
+    apiFetch<{ deleted: boolean }>(`/api/pharmacies/${pharmacyId}/pharmacists/${phId}`, {
+      method: 'DELETE',
     }),
   deleteMedicine: (pharmacyId: string, medId: string) =>
     apiFetch<{ deleted: boolean }>(`/api/pharmacies/${pharmacyId}/medicines/${medId}`, {

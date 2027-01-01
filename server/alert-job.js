@@ -21,7 +21,7 @@ async function run() {
     await client.query('DELETE FROM compliance_alerts WHERE resolved = FALSE')
 
     const branches = await client.query(
-      'SELECT id, slug, store_name, district, phone, last_stock_update_iso FROM pharmacies'
+      'SELECT id, slug, store_name, district, phone, licence_valid_till, pharmacist_valid_till, pharmacist_name, last_stock_update_iso FROM pharmacies'
     )
     for (const b of branches.rows) {
       const daysOld = Math.max(
@@ -37,7 +37,7 @@ async function run() {
           [`alert-stock-${b.id}`, b.id, daysOld >= 7 ? 'critical' : 'warning', msg]
         )
 
-        const waMsg = `UP PharmaComply Reminder: Stock for *${b.store_name}* (${b.district}) hasn't been updated for ${daysOld} day(s). Please upload your Marg/Busy/Vyapar Excel today to stay UP FSDA Circular 3208 compliant.`
+        const waMsg = `UP PharmaComply Reminder: Stock for *${b.store_name}* (${b.district}) hasn't been updated for ${daysOld} day(s). Please upload your Marg/Busy/Vyapar Excel today to stay UP FSDA Circular 3208 / Order 838 compliant.`
         const dispatch = await dispatchWhatsAppMessage({
           phone: b.phone,
           message: waMsg,
@@ -56,6 +56,42 @@ async function run() {
           ]
         )
         generated.push({ branch: b.store_name, type: 'stock_overdue', message: msg, provider: dispatch.provider })
+      }
+
+      // Check Drug Licence expiry (<=60 days)
+      if (b.licence_valid_till) {
+        const licDays = Math.ceil((new Date(b.licence_valid_till).getTime() - Date.now()) / 86400000)
+        if (!Number.isNaN(licDays) && licDays <= 60) {
+          const msg = `${b.store_name}: Drug Licence (Form 20/21) expires in ${licDays} day(s) (${b.licence_valid_till}).`
+          await client.query(
+            `INSERT INTO compliance_alerts (id, pharmacy_id, alert_type, severity, message, resolved)
+             VALUES ($1,$2,'licence_expiring',$3,$4,FALSE)
+             ON CONFLICT (id) DO UPDATE SET message = EXCLUDED.message, severity = EXCLUDED.severity, resolved = FALSE, created_at = NOW()`,
+            [`alert-lic-${b.id}`, b.id, licDays <= 15 ? 'critical' : 'warning', msg]
+          )
+          generated.push({ branch: b.store_name, type: 'licence_expiring', message: msg })
+        }
+      }
+    }
+
+    // Check UPPC Pharmacist Registration expiry across shift roster (<=60 days)
+    const phRows = await client.query(
+      `SELECT ph.id, ph.pharmacy_id, ph.full_name, ph.uppc_reg_number, ph.valid_till, p.store_name
+       FROM pharmacists ph
+       JOIN pharmacies p ON p.id = ph.pharmacy_id
+       WHERE ph.valid_till <> ''`
+    )
+    for (const ph of phRows.rows) {
+      const phDays = Math.ceil((new Date(ph.valid_till).getTime() - Date.now()) / 86400000)
+      if (!Number.isNaN(phDays) && phDays <= 60) {
+        const msg = `${ph.store_name}: UPPC registration for ${ph.full_name} (${ph.uppc_reg_number}) expires in ${phDays} day(s).`
+        await client.query(
+          `INSERT INTO compliance_alerts (id, pharmacy_id, alert_type, severity, message, resolved)
+           VALUES ($1,$2,'uppc_expiring',$3,$4,FALSE)
+           ON CONFLICT (id) DO UPDATE SET message = EXCLUDED.message, severity = EXCLUDED.severity, resolved = FALSE, created_at = NOW()`,
+          [`alert-uppc-${ph.id}`, ph.pharmacy_id, phDays <= 30 ? 'critical' : 'warning', msg]
+        )
+        generated.push({ branch: ph.store_name, type: 'uppc_expiring', message: msg })
       }
     }
 

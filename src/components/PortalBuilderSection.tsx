@@ -1,5 +1,6 @@
-import { type ChangeEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import {
+  AlertTriangle,
   BadgeCheck,
   Building2,
   Camera,
@@ -8,16 +9,27 @@ import {
   FileBadge2,
   MapPin,
   Phone,
+  Plus,
   ShieldCheck,
   Store,
+  Trash2,
   UserCheck,
+  Users,
 } from 'lucide-react'
-import { UP_DISTRICTS, type PharmacyProfile } from '@/data/upLawData'
+import {
+  getDaysToExpiry,
+  UP_DISTRICTS,
+  type PharmacistEntry,
+  type PharmacyProfile,
+} from '@/data/upLawData'
 import { UiverseToggle } from './ui/uiverse-controls'
 
 interface PortalBuilderSectionProps {
   profile: PharmacyProfile
+  pharmacists?: PharmacistEntry[]
   onChange: (next: PharmacyProfile) => void
+  onAddPharmacist?: (data: Omit<PharmacistEntry, 'id' | 'pharmacyId'>) => Promise<void>
+  onDeletePharmacist?: (id: string) => Promise<void>
   onOpenPublicView: () => void
 }
 
@@ -31,9 +43,50 @@ function slugify(input: string) {
 
 export function PortalBuilderSection({
   profile,
+  pharmacists = [],
   onChange,
+  onAddPharmacist,
+  onDeletePharmacist,
   onOpenPublicView,
 }: PortalBuilderSectionProps) {
+  const [showPhForm, setShowPhForm] = useState(false)
+  const [phDraft, setPhDraft] = useState({
+    fullName: '',
+    qualification: 'B.Pharm',
+    uppcRegNumber: '',
+    validTill: '2028-12-31',
+    shiftHours: '08:00 AM - 04:00 PM',
+  })
+  const [phBusy, setPhBusy] = useState(false)
+
+  const handleSavePharmacist = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!onAddPharmacist || !phDraft.fullName.trim() || !phDraft.uppcRegNumber.trim()) return
+    setPhBusy(true)
+    try {
+      await onAddPharmacist({
+        fullName: phDraft.fullName.trim(),
+        qualification: phDraft.qualification,
+        uppcRegNumber: phDraft.uppcRegNumber.trim(),
+        validTill: phDraft.validTill,
+        shiftHours: phDraft.shiftHours.trim() || 'Full Day',
+        isPrimary: pharmacists.length === 0,
+      })
+      setPhDraft({
+        fullName: '',
+        qualification: 'B.Pharm',
+        uppcRegNumber: '',
+        validTill: '2028-12-31',
+        shiftHours: '04:00 PM - 10:00 PM',
+      })
+      setShowPhForm(false)
+    } finally {
+      setPhBusy(false)
+    }
+  }
+
+  const licDaysLeft = getDaysToExpiry(profile.licenceValidTill)
+  const phDaysLeft = getDaysToExpiry(profile.pharmacistValidTill)
   const update = <K extends keyof PharmacyProfile>(key: K, value: PharmacyProfile[K]) => {
     const next: PharmacyProfile = { ...profile, [key]: value }
     if (key === 'storeName' || key === 'district') {
@@ -141,7 +194,7 @@ export function PortalBuilderSection({
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Drug Licence No. (Form 20 / 20B)
+                Drug Licence No. (Form 20 Retail)
               </label>
               <input
                 type="text"
@@ -153,7 +206,7 @@ export function PortalBuilderSection({
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Drug Licence No. (Form 21 / 21B)
+                Drug Licence No. (Form 21 Retail)
               </label>
               <input
                 type="text"
@@ -165,7 +218,52 @@ export function PortalBuilderSection({
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Licence Valid Till
+                Form 20B (Wholesale — optional)
+              </label>
+              <input
+                type="text"
+                value={profile.form20bLicence || ''}
+                onChange={(e) => update('form20bLicence', e.target.value)}
+                placeholder="e.g. UP-LKO-20B-..."
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Form 21B (Wholesale — optional)
+              </label>
+              <input
+                type="text"
+                value={profile.form21bLicence || ''}
+                onChange={(e) => update('form21bLicence', e.target.value)}
+                placeholder="e.g. UP-LKO-21B-..."
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Other Licences (Form 20F / 20G / 20C — optional)
+              </label>
+              <input
+                type="text"
+                value={profile.otherLicences || ''}
+                onChange={(e) => update('otherLicences', e.target.value)}
+                placeholder="e.g. Restricted / Narcotic / Homoeopathic licence numbers"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+                <span>Licence Valid Till</span>
+                {licDaysLeft !== null && licDaysLeft <= 60 ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                    <AlertTriangle className="h-3 w-3" />
+                    {licDaysLeft < 0 ? 'Expired' : `${licDaysLeft}d left`}
+                  </span>
+                ) : null}
               </label>
               <input
                 type="date"
@@ -222,6 +320,45 @@ export function PortalBuilderSection({
                 className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
               />
             </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                District Drug Inspector Office (shown on public page)
+              </label>
+              <input
+                type="text"
+                value={profile.inspectorOfficeName || ''}
+                onChange={(e) => update('inspectorOfficeName', e.target.value)}
+                placeholder="e.g. Office of Asst. Commissioner (Drugs) / Drug Inspector, Lucknow"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                UP FSDA / Inspector Helpline Phone
+              </label>
+              <input
+                type="text"
+                value={profile.inspectorPhone || ''}
+                onChange={(e) => update('inspectorPhone', e.target.value)}
+                placeholder="1800-180-5533"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                UP FSDA Portal Link
+              </label>
+              <input
+                type="url"
+                value={profile.fsdaHelpline || ''}
+                onChange={(e) => update('fsdaHelpline', e.target.value)}
+                placeholder="https://fsdaup.gov.in"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              />
+            </div>
           </div>
 
           <hr className="my-6 border-slate-200" />
@@ -274,8 +411,14 @@ export function PortalBuilderSection({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                UPPC Renewal Valid Till
+              <label className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+                <span>UPPC Renewal Valid Till</span>
+                {phDaysLeft !== null && phDaysLeft <= 60 ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                    <AlertTriangle className="h-3 w-3" />
+                    {phDaysLeft < 0 ? 'Expired' : `${phDaysLeft}d left`}
+                  </span>
+                ) : null}
               </label>
               <input
                 type="date"
@@ -315,6 +458,142 @@ export function PortalBuilderSection({
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Pharmacist Shift Roster (Multiple Registered Pharmacists) */}
+          <hr className="my-6 border-slate-200" />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Users className="h-4 w-4 text-teal-600" />
+              Shift Roster ({pharmacists.length || 1} Pharmacist{(pharmacists.length || 1) === 1 ? '' : 's'})
+            </div>
+            {onAddPharmacist ? (
+              <button
+                type="button"
+                onClick={() => setShowPhForm((s) => !s)}
+                className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Shift Pharmacist
+              </button>
+            ) : null}
+          </div>
+          <p className="mb-3 text-xs text-slate-500">
+            For 12–24 hour medical stores and hospital counters running morning/evening shifts, add
+            every registered pharmacist so inspectors verify whoever is on duty.
+          </p>
+
+          {showPhForm ? (
+            <form
+              onSubmit={(e) => void handleSavePharmacist(e)}
+              className="mb-3 grid gap-2.5 rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 sm:grid-cols-2"
+            >
+              <input
+                required
+                placeholder="Full Name *"
+                value={phDraft.fullName}
+                onChange={(e) => setPhDraft({ ...phDraft, fullName: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-teal-600"
+              />
+              <select
+                value={phDraft.qualification}
+                onChange={(e) => setPhDraft({ ...phDraft, qualification: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-teal-600"
+              >
+                <option value="D.Pharm">D.Pharm</option>
+                <option value="B.Pharm">B.Pharm</option>
+                <option value="B.Pharm (Hons)">B.Pharm (Hons)</option>
+                <option value="M.Pharm">M.Pharm</option>
+                <option value="Pharm.D">Pharm.D</option>
+              </select>
+              <input
+                required
+                placeholder="UPPC Reg. No. *"
+                value={phDraft.uppcRegNumber}
+                onChange={(e) => setPhDraft({ ...phDraft, uppcRegNumber: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-teal-600"
+              />
+              <input
+                type="date"
+                value={phDraft.validTill}
+                onChange={(e) => setPhDraft({ ...phDraft, validTill: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-teal-600"
+              />
+              <input
+                placeholder="Shift Hours (e.g. 04:00 PM - 10:00 PM)"
+                value={phDraft.shiftHours}
+                onChange={(e) => setPhDraft({ ...phDraft, shiftHours: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-teal-600 sm:col-span-2"
+              />
+              <div className="flex gap-2 sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={phBusy}
+                  className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                >
+                  {phBusy ? 'Saving...' : 'Save Pharmacist'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPhForm(false)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          <div className="space-y-2">
+            {pharmacists.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
+                Primary pharmacist shown above is active on your public page. Click{' '}
+                <strong>Add Shift Pharmacist</strong> to list evening/night shift staff.
+              </div>
+            ) : (
+              pharmacists.map((ph) => {
+                const days = getDaysToExpiry(ph.validTill)
+                const warn = days !== null && days <= 60
+                return (
+                  <div
+                    key={ph.id}
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                      warn ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200 bg-slate-50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900">
+                        {ph.fullName}{' '}
+                        <span className="font-normal text-slate-500">({ph.qualification})</span>
+                        {ph.isPrimary ? (
+                          <span className="ml-1.5 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800">
+                            Primary
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-600">
+                        {ph.uppcRegNumber} · {ph.shiftHours} · Valid {ph.validTill}
+                        {warn && days !== null ? (
+                          <span className="ml-1.5 rounded bg-amber-200 px-1.5 py-0.5 font-sans text-[10px] font-bold text-amber-900">
+                            {days < 0 ? 'Expired' : `Expires in ${days}d`}
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                    {onDeletePharmacist ? (
+                      <button
+                        type="button"
+                        onClick={() => void onDeletePharmacist(ph.id)}
+                        aria-label={`Remove ${ph.fullName}`}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                )
+              })
+            )}
           </div>
         </div>
 
@@ -363,6 +642,11 @@ export function PortalBuilderSection({
                     <span className="font-mono font-semibold text-slate-900">
                       {profile.licenceValidTill || '—'}
                     </span>
+                    {profile.form20bLicence || profile.form21bLicence ? (
+                      <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800">
+                        +20B/21B
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 

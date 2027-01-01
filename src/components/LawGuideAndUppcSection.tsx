@@ -23,7 +23,7 @@ export function LawGuideAndUppcSection() {
       icon: <FileText className="h-4 w-4" />,
       date: 'October 1, 2026',
       badge: 'Order Issued',
-      title: 'Circular FSDA/OC/2026-27/3208 Issued',
+      title: 'Circular FSDA/OC/2026-27/3208 · Order No. 838 Issued',
       copy: 'Released by UP FSDA (Commissioner Dr. Roshan Jacob) directing every retail medical store and hospital pharmacy to launch a public compliance webpage.',
     },
     {
@@ -52,12 +52,22 @@ export function LawGuideAndUppcSection() {
             Latest UP Pharmacy Law Update (2026–27)
           </span>
           <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            UP FSDA Circular No. FSDA/OC/2026-27/3208
+            UP FSDA Circular FSDA/OC/2026-27/3208 (Order No. 838)
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm text-slate-600">
-            Issued by the Food Safety and Drug Administration (FSDA), Government of Uttar Pradesh,
-            enforcing mandatory digital transparency and pharmacist accountability across all 75
-            districts.
+            Issued Oct 1, 2026 (effective Nov 1, 2026) by the Food Safety and Drug Administration
+            (FSDA), Government of Uttar Pradesh, enforcing mandatory digital transparency, MRP/PTR/PTC
+            alignment (DPCO 2013), and pharmacist accountability across all 75 districts. Official
+            helpline: <strong className="font-mono text-teal-800">1800-180-5533</strong> ·{' '}
+            <a
+              href="https://fsdaup.gov.in"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-teal-700 underline"
+            >
+              fsdaup.gov.in
+            </a>
+            .
           </p>
         </div>
 

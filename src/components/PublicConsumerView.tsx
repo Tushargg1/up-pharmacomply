@@ -173,13 +173,14 @@ export function PublicConsumerView({
             <div className="max-h-72 overflow-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[540px] text-left text-xs">
                 <thead className="sticky top-0 bg-slate-100 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
-                  <tr>
+                <tr className="bg-slate-100 text-[10px] font-bold tracking-wider text-slate-600 uppercase">
                     <th className="px-3.5 py-2.5">Brand & Generic</th>
                     <th className="px-3.5 py-2.5">Manufacturer</th>
                     {isHospital ? (
                       <>
                         <th className="px-3.5 py-2.5 text-right">PTR</th>
                         <th className="px-3.5 py-2.5 text-right">PTC</th>
+                        <th className="px-3.5 py-2.5 text-right">MRP</th>
                       </>
                     ) : (
                       <th className="px-3.5 py-2.5 text-right">MRP</th>
@@ -202,6 +203,9 @@ export function PublicConsumerView({
                           </td>
                           <td className="px-3.5 py-2.5 text-right font-mono font-bold text-teal-900">
                             ₹{m.ptc.toFixed(2)}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right font-mono text-slate-700">
+                            ₹{m.mrp.toFixed(2)}
                           </td>
                         </>
                       ) : (

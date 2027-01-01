@@ -19,16 +19,21 @@ import {
 } from 'lucide-react'
 import {
   COMPLIANCE_CHECKLIST,
+  getDaysToExpiry,
   SAMPLE_BRANCHES,
   SAMPLE_LOGS,
   SAMPLE_MEDICINES,
+  SAMPLE_PHARMACISTS,
+  SAMPLE_STOCK_HISTORY,
   type ComplianceAlert,
   type GrievanceItem,
   type InspectionLog,
   type MedicineItem,
+  type PharmacistEntry,
   type PharmacyDocument,
   type PharmacyProfile,
   type PharmacyType,
+  type StockHistoryEntry,
 } from './data/upLawData'
 import { api, getStoredToken, setStoredToken, type AuthUser } from './lib/api'
 import { COPY, type Lang } from './lib/i18n'
@@ -156,6 +161,8 @@ function WorkspaceApp() {
   const [inspectionLogs, setInspectionLogs] = useState<InspectionLog[]>(SAMPLE_LOGS)
   const [documents, setDocuments] = useState<PharmacyDocument[]>([])
   const [grievances, setGrievances] = useState<GrievanceItem[]>([])
+  const [stockHistory, setStockHistory] = useState<StockHistoryEntry[]>(SAMPLE_STOCK_HISTORY)
+  const [pharmacists, setPharmacists] = useState<PharmacistEntry[]>(SAMPLE_PHARMACISTS)
   const [checkedIds, setCheckedIds] = useState<string[]>(
     SAMPLE_BRANCHES[0].checkedIds || ['c1', 'c2', 'c3', 'c4', 'c5', 'c7', 'c10']
   )
@@ -179,6 +186,8 @@ function WorkspaceApp() {
     setInspectionLogs(bundle.inspectionLogs)
     setDocuments(bundle.documents || [])
     setGrievances(bundle.grievances || [])
+    setStockHistory(bundle.stockHistory || [])
+    setPharmacists(bundle.pharmacists || [])
     setCheckedIds(bundle.profile.checkedIds || [])
   }, [])
 
@@ -307,17 +316,38 @@ function WorkspaceApp() {
   }
 
   const handleAddMedicine = async (item: MedicineItem) => {
+    const nowIso = new Date().toISOString()
     if (dbOnline && authUser) {
       const saved = await api.addMedicine(profile.id, item)
       setMedicines((prev) => [saved, ...prev])
       setBranches((prev) =>
         prev.map((b) =>
-          b.id === profile.id ? { ...b, lastStockUpdateIso: new Date().toISOString() } : b
+          b.id === profile.id ? { ...b, lastStockUpdateIso: nowIso } : b
         )
       )
+      setStockHistory((prev) => [
+        {
+          id: `hist-${Date.now()}`,
+          skuCount: medicines.length + 1,
+          source: 'Manual Add',
+          notes: `Added ${item.brandName}`,
+          updatedAt: nowIso,
+        },
+        ...prev,
+      ])
     } else {
       setMedicines((prev) => [item, ...prev])
-      persistProfileUpdate({ ...profile, lastStockUpdateIso: new Date().toISOString() })
+      persistProfileUpdate({ ...profile, lastStockUpdateIso: nowIso })
+      setStockHistory((prev) => [
+        {
+          id: `hist-${Date.now()}`,
+          skuCount: medicines.length + 1,
+          source: 'Manual Add',
+          notes: `Added ${item.brandName}`,
+          updatedAt: nowIso,
+        },
+        ...prev,
+      ])
     }
   }
 
@@ -328,16 +358,23 @@ function WorkspaceApp() {
     setMedicines((prev) => prev.filter((m) => m.id !== medId))
   }
 
-  const handleBulkImport = async (items: Partial<MedicineItem>[], mode: 'replace' | 'merge') => {
+  const handleBulkImport = async (
+    items: Partial<MedicineItem>[],
+    mode: 'replace' | 'merge',
+    source = 'CSV/Excel Upload'
+  ) => {
     const nowIso = new Date().toISOString()
     if (dbOnline && authUser) {
-      const res = await api.bulkImportMedicines(profile.id, items, mode)
+      const res = await api.bulkImportMedicines(profile.id, items, mode, source)
       setMedicines(res.medicines)
       setBranches((prev) =>
         prev.map((b) =>
           b.id === profile.id ? { ...b, lastStockUpdateIso: res.lastStockUpdateIso } : b
         )
       )
+      if (res.historyEntry) {
+        setStockHistory((prev) => [res.historyEntry!, ...prev])
+      }
     } else {
       const normalized = items.map((m, idx) => ({
         id: `med-${Date.now()}-${idx}`,
@@ -346,6 +383,7 @@ function WorkspaceApp() {
         manufacturer: m.manufacturer || 'Generic Manufacturer',
         batchNo: m.batchNo || 'N/A',
         category: (m.category || 'General') as MedicineItem['category'],
+        scheduleTag: m.scheduleTag || 'Rx',
         packSize: m.packSize || '10 Tabs',
         qty: m.qty ?? 0,
         ptr: m.ptr ?? 0,
@@ -354,9 +392,61 @@ function WorkspaceApp() {
         expiry: m.expiry || '',
         status: m.status || 'In Stock',
       }))
+      const nextCount = mode === 'replace' ? normalized.length : normalized.length + medicines.length
       setMedicines((prev) => (mode === 'replace' ? normalized : [...normalized, ...prev]))
       persistProfileUpdate({ ...profile, lastStockUpdateIso: nowIso })
+      setStockHistory((prev) => [
+        {
+          id: `hist-${Date.now()}`,
+          skuCount: nextCount,
+          source,
+          notes: `${mode === 'replace' ? 'Replaced' : 'Merged'} ${normalized.length} rows`,
+          updatedAt: nowIso,
+        },
+        ...prev,
+      ])
     }
+  }
+
+  const handleMarkUpdatedNow = async () => {
+    const nowIso = new Date().toISOString()
+    if (dbOnline && authUser) {
+      const res = await api.syncStockNow(profile.id)
+      setBranches((prev) =>
+        prev.map((b) =>
+          b.id === profile.id ? { ...b, lastStockUpdateIso: res.lastStockUpdateIso } : b
+        )
+      )
+      if (res.historyEntry) setStockHistory((prev) => [res.historyEntry, ...prev])
+    } else {
+      persistProfileUpdate({ ...profile, lastStockUpdateIso: nowIso })
+      setStockHistory((prev) => [
+        {
+          id: `hist-${Date.now()}`,
+          skuCount: medicines.length,
+          source: 'Manual Weekly Confirmation',
+          notes: 'Verified stock list refreshed',
+          updatedAt: nowIso,
+        },
+        ...prev,
+      ])
+    }
+  }
+
+  const handleAddPharmacist = async (data: Omit<PharmacistEntry, 'id' | 'pharmacyId'>) => {
+    if (dbOnline && authUser) {
+      const created = await api.addPharmacist(profile.id, data)
+      setPharmacists((prev) => [...prev, created])
+    } else {
+      setPharmacists((prev) => [...prev, { ...data, id: `ph-${Date.now()}` }])
+    }
+  }
+
+  const handleDeletePharmacist = async (phId: string) => {
+    if (dbOnline && authUser) {
+      await api.deletePharmacist(profile.id, phId).catch(() => {})
+    }
+    setPharmacists((prev) => prev.filter((p) => p.id !== phId))
   }
 
   const handleAddInspectionLog = async (log: Omit<InspectionLog, 'id'>) => {
@@ -451,6 +541,28 @@ function WorkspaceApp() {
   )
   const stockOverdue = daysSinceUpdate > 6
   const openGrievanceCount = grievances.filter((g) => g.status === 'open').length
+
+  const licenceDaysLeft = getDaysToExpiry(profile.licenceValidTill)
+  const expiringPharmacists = useMemo(() => {
+    const list =
+      pharmacists.length > 0
+        ? pharmacists
+        : [
+            {
+              id: 'primary',
+              fullName: profile.pharmacistName,
+              qualification: profile.pharmacistQualification,
+              uppcRegNumber: profile.uppcRegNumber,
+              validTill: profile.pharmacistValidTill,
+              shiftHours: '',
+            },
+          ]
+    return list
+      .map((p) => ({ ...p, daysLeft: getDaysToExpiry(p.validTill) }))
+      .filter((p) => p.daysLeft !== null && p.daysLeft <= 60)
+  }, [pharmacists, profile.pharmacistName, profile.pharmacistQualification, profile.uppcRegNumber, profile.pharmacistValidTill])
+  const hasLicOrUppcWarning =
+    (licenceDaysLeft !== null && licenceDaysLeft <= 60) || expiringPharmacists.length > 0
 
   const publicUrl = useMemo(() => {
     const base =
@@ -643,6 +755,42 @@ function WorkspaceApp() {
                 className="rounded-lg bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700"
               >
                 {t.updateNowBtn}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Drug Licence / UPPC Registration Expiry Warning (<=60 days) */}
+        {hasLicOrUppcWarning ? (
+          <div className="no-print border-b border-rose-200 bg-rose-50 px-4 py-2.5 sm:px-6">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 text-xs text-rose-950">
+              <div className="flex items-start gap-2">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <span>
+                  <strong>
+                    {lang === 'hi' ? 'लाइसेंस / UPPC नवीनीकरण अलर्ट:' : 'Renewal Alert (≤60 days):'}
+                  </strong>{' '}
+                  {licenceDaysLeft !== null && licenceDaysLeft <= 60
+                    ? `Drug Licence expires ${licenceDaysLeft < 0 ? 'EXPIRED' : `in ${licenceDaysLeft}d`} (${profile.licenceValidTill}). `
+                    : ''}
+                  {expiringPharmacists
+                    .map(
+                      (p) =>
+                        `UPPC for ${p.fullName} (${p.uppcRegNumber}) ${
+                          p.daysLeft !== null && p.daysLeft < 0
+                            ? 'expired'
+                            : `expires in ${p.daysLeft}d`
+                        }`
+                    )
+                    .join(' · ')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateTab('store')}
+                className="rounded-lg bg-rose-600 px-3 py-1 font-semibold text-white hover:bg-rose-700"
+              >
+                {lang === 'hi' ? 'विवरण अपडेट करें' : 'Update Dates'}
               </button>
             </div>
           </div>
@@ -872,7 +1020,10 @@ function WorkspaceApp() {
               <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
                 <PortalBuilderSection
                   profile={profile}
+                  pharmacists={pharmacists}
                   onChange={persistProfileUpdate}
+                  onAddPharmacist={handleAddPharmacist}
+                  onDeletePharmacist={handleDeletePharmacist}
                   onOpenPublicView={() => setPublicModalOpen(true)}
                 />
                 <DocumentVaultSection
@@ -936,15 +1087,14 @@ function WorkspaceApp() {
             <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
               <StockInventorySection
                 medicines={medicines}
+                stockHistory={stockHistory}
                 pharmacyType={profile.pharmacyType}
                 lastUpdatedIso={profile.lastStockUpdateIso}
                 onAddMedicine={handleAddMedicine}
                 onDeleteMedicine={handleDeleteMedicine}
                 onBulkImport={handleBulkImport}
-                onMarkUpdatedNow={() =>
-                  persistProfileUpdate({ ...profile, lastStockUpdateIso: new Date().toISOString() })
-                }
-                onResetSample={() => void handleBulkImport(SAMPLE_MEDICINES, 'replace')}
+                onMarkUpdatedNow={() => void handleMarkUpdatedNow()}
+                onResetSample={() => void handleBulkImport(SAMPLE_MEDICINES, 'replace', 'Sample Data Reset')}
               />
               <div className="flex justify-end">
                 <button

@@ -177,8 +177,8 @@ export function QrPosterSection({ profile, publicUrl, lang }: QrPosterSectionPro
               <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3.5 py-1 text-[11px] font-bold tracking-wide text-teal-900 uppercase ring-1 ring-teal-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
                 {template === 'sticker'
-                  ? 'UP FSDA 3208'
-                  : 'UP FSDA Circular No. FSDA/OC/2026-27/3208'}
+                  ? 'UP FSDA 3208 · 838'
+                  : 'UP FSDA Circular FSDA/OC/2026-27/3208 · Order No. 838'}
               </div>
 
               <h3
@@ -257,6 +257,11 @@ export function QrPosterSection({ profile, publicUrl, lang }: QrPosterSectionPro
               {template === 'a4' ? (
                 <p className="mt-3 text-[11px] text-slate-500">
                   {profile.address} · <span className="font-mono">{profile.phone}</span>
+                  <br />
+                  UP FSDA / Drug Helpline:{' '}
+                  <span className="font-mono font-semibold text-slate-700">
+                    {profile.inspectorPhone || '1800-180-5533'}
+                  </span>
                 </p>
               ) : null}
             </div>

@@ -1,5 +1,7 @@
 export type PharmacyType = 'retail' | 'hospital'
 
+export type ScheduleTag = 'OTC' | 'Rx' | 'Sch H' | 'Sch H1' | 'Sch X' | 'Consumable'
+
 export interface PharmacyProfile {
   id: string
   pharmacyType: PharmacyType
@@ -11,7 +13,13 @@ export interface PharmacyProfile {
   email: string
   form20Licence: string
   form21Licence: string
+  form20bLicence?: string
+  form21bLicence?: string
+  otherLicences?: string
   licenceValidTill: string
+  inspectorOfficeName?: string
+  inspectorPhone?: string
+  fsdaHelpline?: string
   pharmacistName: string
   pharmacistQualification: string
   uppcRegNumber: string
@@ -25,6 +33,27 @@ export interface PharmacyProfile {
   customSubdomain?: string
   subscriptionStatus?: 'trial' | 'active' | 'past_due'
   trialEndsAt?: string | null
+}
+
+export interface StockHistoryEntry {
+  id: string
+  pharmacyId?: string
+  skuCount: number
+  source: string
+  notes: string
+  updatedAt: string
+}
+
+export interface PharmacistEntry {
+  id: string
+  pharmacyId?: string
+  fullName: string
+  qualification: string
+  uppcRegNumber: string
+  validTill: string
+  shiftHours: string
+  photoUrl?: string
+  isPrimary?: boolean
 }
 
 export interface PharmacyDocument {
@@ -54,7 +83,7 @@ export interface ComplianceAlert {
   pharmacyId: string
   storeName: string
   district: string
-  alertType: 'stock_overdue' | 'expiry_30d' | 'expired'
+  alertType: 'stock_overdue' | 'expiry_30d' | 'expired' | 'licence_expiring' | 'uppc_expiring'
   severity: 'warning' | 'critical'
   message: string
   createdAt: string
@@ -76,6 +105,7 @@ export interface MedicineItem {
     | 'Respiratory'
     | 'Pediatric'
     | 'General'
+  scheduleTag?: ScheduleTag
   packSize: string
   qty: number
   ptr: number
@@ -146,6 +176,8 @@ export const UP_DISTRICTS: string[] = [
   'Siddharthnagar', 'Sitapur', 'Sonbhadra', 'Sultanpur', 'Unnao', 'Varanasi',
 ]
 
+export const SCHEDULE_TAGS: ScheduleTag[] = ['OTC', 'Rx', 'Sch H', 'Sch H1', 'Sch X', 'Consumable']
+
 export const DEFAULT_PROFILE: PharmacyProfile = {
   id: 'branch-lko-op',
   pharmacyType: 'hospital',
@@ -157,7 +189,13 @@ export const DEFAULT_PROFILE: PharmacyProfile = {
   email: 'op@arogyapharmacy.example',
   form20Licence: 'UP-LKO-20-2026-04182',
   form21Licence: 'UP-LKO-21-2026-04183',
+  form20bLicence: '',
+  form21bLicence: '',
+  otherLicences: '',
   licenceValidTill: '2029-10-31',
+  inspectorOfficeName: 'Office of Asst. Commissioner (Drugs) / Drug Inspector, Lucknow',
+  inspectorPhone: '1800-180-5533',
+  fsdaHelpline: 'https://fsdaup.gov.in',
   pharmacistName: 'Priya Verma',
   pharmacistQualification: 'B.Pharm (Hons)',
   uppcRegNumber: 'UPPC/2021/84921',
@@ -182,16 +220,60 @@ export const SAMPLE_BRANCHES: PharmacyProfile[] = [
     email: 'kashi@arogyapharmacy.example',
     form20Licence: 'UP-VNS-20-2026-09214',
     form21Licence: 'UP-VNS-21-2026-09215',
+    form20bLicence: '',
+    form21bLicence: '',
+    otherLicences: '',
     licenceValidTill: '2028-09-30',
+    inspectorOfficeName: 'Office of Asst. Commissioner (Drugs) / Drug Inspector, Varanasi',
+    inspectorPhone: '1800-180-5533',
+    fsdaHelpline: 'https://fsdaup.gov.in',
     pharmacistName: 'Amit Kumar Srivastava',
     pharmacistQualification: 'D.Pharm',
     uppcRegNumber: 'UPPC/2019/61204',
-    pharmacistValidTill: '2027-12-31',
+    pharmacistValidTill: '2027-01-28',
     pharmacistPhotoUrl: '',
     openingHours: '09:00 AM - 10:00 PM (Daily)',
     publicSlug: 'kashi-seva-medical-varanasi',
     lastStockUpdateIso: '2026-12-22T09:00:00.000Z',
     checkedIds: ['c1', 'c2', 'c3', 'c4', 'c5', 'c10', 'c11'],
+  },
+]
+
+export const SAMPLE_PHARMACISTS: PharmacistEntry[] = [
+  {
+    id: 'ph-lko-1',
+    fullName: 'Priya Verma',
+    qualification: 'B.Pharm (Hons)',
+    uppcRegNumber: 'UPPC/2021/84921',
+    validTill: '2028-12-31',
+    shiftHours: '08:00 AM - 04:00 PM',
+    isPrimary: true,
+  },
+  {
+    id: 'ph-lko-2',
+    fullName: 'Rahul Kumar Singh',
+    qualification: 'D.Pharm',
+    uppcRegNumber: 'UPPC/2020/73118',
+    validTill: '2027-02-15',
+    shiftHours: '04:00 PM - 10:30 PM',
+    isPrimary: false,
+  },
+]
+
+export const SAMPLE_STOCK_HISTORY: StockHistoryEntry[] = [
+  {
+    id: 'hist-1',
+    skuCount: 8,
+    source: 'Marg ERP Upload',
+    notes: 'Weekly closing stock uploaded',
+    updatedAt: '2026-12-30T10:15:00.000Z',
+  },
+  {
+    id: 'hist-2',
+    skuCount: 8,
+    source: 'CSV/Excel Upload',
+    notes: 'Verified PTR/PTC vs MRP values',
+    updatedAt: '2026-12-23T09:40:00.000Z',
   },
 ]
 
@@ -203,6 +285,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'Micro Labs Ltd',
     batchNo: 'ML2604A',
     category: 'Analgesic',
+    scheduleTag: 'OTC',
     packSize: '15 Tabs',
     qty: 142,
     ptr: 22.4,
@@ -218,6 +301,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'GlaxoSmithKline',
     batchNo: 'GSK912K',
     category: 'Antibiotic',
+    scheduleTag: 'Sch H1',
     packSize: '10 Tabs',
     qty: 38,
     ptr: 148.5,
@@ -233,6 +317,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'Alkem Laboratories',
     batchNo: 'ALK4402',
     category: 'GI / Acid',
+    scheduleTag: 'Sch H',
     packSize: '15 Caps',
     qty: 14,
     ptr: 132.0,
@@ -248,6 +333,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'USV Pvt Ltd',
     batchNo: 'USV771M',
     category: 'Diabetes',
+    scheduleTag: 'Sch H',
     packSize: '15 Tabs',
     qty: 66,
     ptr: 112.8,
@@ -263,6 +349,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'Glenmark Pharmaceuticals',
     batchNo: 'GLN339X',
     category: 'Cardiac',
+    scheduleTag: 'Sch H',
     packSize: '15 Tabs',
     qty: 89,
     ptr: 161.0,
@@ -278,6 +365,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'Alembic Pharmaceuticals',
     batchNo: 'ALM518B',
     category: 'Antibiotic',
+    scheduleTag: 'Sch H1',
     packSize: '5 Tabs',
     qty: 0,
     ptr: 78.2,
@@ -293,6 +381,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'Cipla Ltd',
     batchNo: 'CIP804N',
     category: 'Respiratory',
+    scheduleTag: 'Sch H',
     packSize: '15 Tabs',
     qty: 52,
     ptr: 142.0,
@@ -308,6 +397,7 @@ export const SAMPLE_MEDICINES: MedicineItem[] = [
     manufacturer: 'Aristo Pharmaceuticals',
     batchNo: 'ARI119J',
     category: 'Antibiotic',
+    scheduleTag: 'Sch H1',
     packSize: '1 Vial',
     qty: 19,
     ptr: 24.0,

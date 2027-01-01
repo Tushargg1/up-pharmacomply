@@ -4,7 +4,7 @@ import { BookOpen, Check, Download, FileSpreadsheet, UploadCloud, X } from 'luci
 import type { MedicineItem } from '@/data/upLawData'
 
 interface CsvExcelImporterProps {
-  onImport: (items: Partial<MedicineItem>[], mode: 'replace' | 'merge') => Promise<void>
+  onImport: (items: Partial<MedicineItem>[], mode: 'replace' | 'merge', source?: string) => Promise<void>
   onClose: () => void
 }
 
@@ -20,6 +20,7 @@ type FieldKey =
   | 'mrp'
   | 'expiry'
   | 'category'
+  | 'scheduleTag'
 
 const FIELD_LABELS: Record<FieldKey, string> = {
   brandName: 'Brand Name *',
@@ -33,6 +34,7 @@ const FIELD_LABELS: Record<FieldKey, string> = {
   mrp: 'MRP',
   expiry: 'Expiry Date',
   category: 'Category',
+  scheduleTag: 'Schedule / Tag (Rx/OTC/H1)',
 }
 
 const SYNONYMS: Record<FieldKey, string[]> = {
@@ -47,6 +49,7 @@ const SYNONYMS: Record<FieldKey, string[]> = {
   mrp: ['mrp', 'max retail'],
   expiry: ['exp', 'expiry', 'valid', 'exp date'],
   category: ['category', 'group', 'type', 'class'],
+  scheduleTag: ['schedule', 'sch', 'drug type', 'rx', 'otc', 'tag', 'h1'],
 }
 
 const EXPORT_GUIDES = {
@@ -193,6 +196,7 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
             batchNo: mapping.batchNo ? String(r[mapping.batchNo] ?? '').trim() || 'N/A' : 'N/A',
             packSize: mapping.packSize ? String(r[mapping.packSize] ?? '').trim() || '10 Tabs' : '10 Tabs',
             category: (mapping.category ? String(r[mapping.category] ?? '').trim() : 'General') as MedicineItem['category'],
+            scheduleTag: (mapping.scheduleTag ? String(r[mapping.scheduleTag] ?? '').trim() || 'Rx' : 'Rx') as MedicineItem['scheduleTag'],
             qty,
             ptr,
             ptc: ptc || mrp,
@@ -204,7 +208,7 @@ export function CsvExcelImporter({ onImport, onClose }: CsvExcelImporterProps) {
         .filter(Boolean) as Partial<MedicineItem>[]
 
       if (mapped.length === 0) throw new Error('No valid medicine rows found after mapping.')
-      await onImport(mapped, mode)
+      await onImport(mapped, mode, fileName ? `Upload (${fileName.slice(0, 32)})` : 'CSV/Excel Upload')
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Import failed')
